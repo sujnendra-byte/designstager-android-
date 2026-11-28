@@ -3,6 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { Badge, Button, Card, T } from '../components/ui';
+import { NoThumb } from '../components/Cards';
 import { MarketItem, marketDownload } from '../lib/api';
 import { downloadAndShare } from '../lib/download';
 import { useAuth } from '../lib/auth';
@@ -43,7 +44,7 @@ export default function MarketItemScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: C.ph, width: width - 32, aspectRatio: 16 / 10 }}>
-        {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : null}
+        {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <NoThumb item={item} />}
         <Badge pro={item.pro} />
       </View>
 

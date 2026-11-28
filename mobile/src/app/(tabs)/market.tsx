@@ -7,19 +7,12 @@ import { Chip, Empty, Loading, T } from '../../components/ui';
 import { getMarket, getMarketCats, MarketCat, MarketItem } from '../../lib/api';
 import { C, F, R } from '../../lib/theme';
 
-const TIERS = [
-  { k: '', label: 'All' },
-  { k: 'free', label: 'Free' },
-  { k: 'pro', label: 'Pro' },
-];
-
 export default function Market() {
   const { width } = useWindowDimensions();
   const [cats, setCats] = useState<MarketCat[]>([]);
   const [root, setRoot] = useState(0);
   const [main, setMain] = useState('');       // top-level category slug ('' = everything)
   const [sub, setSub] = useState('');         // sub-category slug
-  const [tier, setTier] = useState('');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<MarketItem[]>([]);
@@ -38,7 +31,13 @@ export default function Market() {
       .catch(() => null);
   }, []);
 
-  const mains = useMemo(() => cats.filter((c) => c.parent === root && root !== 0), [cats, root]);
+  const mains = useMemo(
+    () => [
+      ...cats.filter((c) => c.parent === root && root !== 0),
+      ...cats.filter((c) => c.parent === 0 && c.slug === 'audio'),
+    ],
+    [cats, root]
+  );
   const mainCat = mains.find((c) => c.slug === main);
   const subs = useMemo(() => (mainCat ? cats.filter((c) => c.parent === mainCat.id) : []), [cats, mainCat]);
 
@@ -48,7 +47,7 @@ export default function Market() {
       setLoading(true);
       setErr('');
       try {
-        const r = await getMarket({ page: p, search: query, category: sub || main, tier });
+        const r = await getMarket({ page: p, search: query, category: sub || main });
         if (id !== reqId.current) return;
         setItems((prev) => (p === 1 ? r.items : [...prev, ...r.items]));
         setPage(r.page);
@@ -59,7 +58,7 @@ export default function Market() {
         if (id === reqId.current) setLoading(false);
       }
     },
-    [query, main, sub, tier]
+    [query, main, sub]
   );
 
   useEffect(() => {
@@ -124,11 +123,7 @@ export default function Market() {
               </ScrollView>
             ) : null}
 
-            <View style={{ flexDirection: 'row', marginTop: 8, marginBottom: 6 }}>
-              {TIERS.map((t) => (
-                <Chip key={t.k} label={t.label} on={tier === t.k} onPress={() => setTier(t.k)} />
-              ))}
-            </View>
+            <View style={{ height: 8 }} />
           </View>
         }
         renderItem={({ item }) => <MarketCard item={item} width={col} />}

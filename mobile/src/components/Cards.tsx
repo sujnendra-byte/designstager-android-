@@ -64,7 +64,11 @@ export function MarketCard({ item, width }: { item: MarketItem; width: number })
       style={({ pressed }) => [{ width, marginBottom: 14, opacity: pressed ? 0.85 : 1 }]}
     >
       <View style={{ borderRadius: R.sm, overflow: 'hidden', backgroundColor: C.ph, aspectRatio: 16 / 10 }}>
-        {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
+        {item.thumb ? (
+          <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+        ) : (
+          <NoThumb item={item} />
+        )}
         <Badge pro={item.pro} />
       </View>
       <T w="medium" size={12.5} numberOfLines={2} style={{ marginTop: 6 }}>
@@ -82,4 +86,23 @@ export function timeAgo(ts: number | string) {
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   if (s < 86400 * 30) return `${Math.round(s / 86400)} d ago`;
   return new Date(t).toLocaleDateString();
+}
+
+const AUDIO_WORDS = /audio|music|ambience|jingle|cinematic|trailer|sound|voice/i;
+export function isAudio(item: MarketItem) {
+  return (item.categories || []).some((c) => AUDIO_WORDS.test(c));
+}
+/** Items without a picture (mostly audio): a coloured tile with an icon. */
+export function NoThumb({ item }: { item: MarketItem }) {
+  const audio = isAudio(item);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: audio ? C.soft.amber : C.ph }}>
+      <Ionicons name={audio ? 'musical-notes' : 'document-outline'} size={34} color={audio ? '#d97706' : C.sub} />
+      {audio ? (
+        <T size={11} color={C.sub} style={{ marginTop: 4 }} numberOfLines={1}>
+          {(item.categories || []).filter((c) => c !== 'Audio' && c !== 'Marketplace')[0] || 'Audio'}
+        </T>
+      ) : null}
+    </View>
+  );
 }

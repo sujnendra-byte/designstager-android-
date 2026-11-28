@@ -14,7 +14,7 @@ export default function Home() {
   const { me, refresh } = useAuth();
   const { width } = useWindowDimensions();
   const [decks, setDecks] = useState<Draft[]>([]);
-  const [free, setFree] = useState<MarketItem[]>([]);
+  const [fresh, setFresh] = useState<MarketItem[]>([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -22,7 +22,7 @@ export default function Home() {
     await Promise.all([
       refresh(),
       getMyPpts(0).then((r) => setDecks(r.drafts.slice(0, 6))).catch(() => null),
-      getMarket({ tier: 'free', category: 'powerpoint-templates' }).then((r) => setFree(r.items.slice(0, 8))).catch(() => null),
+      getMarket({ category: 'powerpoint-templates' }).then((r) => setFresh(r.items.slice(0, 8))).catch(() => null),
     ]);
     setBusy(false);
   }, [refresh]);
@@ -79,11 +79,11 @@ export default function Home() {
           </>
         ) : null}
 
-        {free.length ? (
+        {fresh.length ? (
           <>
-            <Row title="Free slide templates" onMore={() => router.push('/market')} />
+            <Row title="New slide templates" onMore={() => router.push('/market')} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 12 }}>
-              {free.map((m) => (
+              {fresh.map((m) => (
                 <MarketCard key={m.id} item={m} width={190} />
               ))}
             </ScrollView>
