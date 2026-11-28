@@ -6,7 +6,9 @@ import { WebView as RNWebView, WebViewMessageEvent } from 'react-native-webview'
 
 // The library's type definitions don't match this React version yet; the component itself works.
 const WebView = RNWebView as unknown as React.ComponentType<any>;
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EDITOR_INJECT } from '../lib/editorInject';
 import { T } from '../components/ui';
 import { SITE, webUrl } from '../lib/api';
 import { downloadAndShare, saveBase64AndShare } from '../lib/download';
@@ -70,7 +72,9 @@ export default function Web() {
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
   const [note, setNote] = useState('');
-  const inject = INJECT.replace('__MODE__', C.mode);
+  const inject = INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode);
+  const insets = useSafeAreaInsets();
+  const [editor, setEditor] = useState(false);
 
   useLayoutEffect(() => {
     nav.setOptions({ title: title || '' });
@@ -106,7 +110,12 @@ export default function Web() {
       return;
     }
     try {
-      if (m.t === 'toast') flash(m.msg);
+      if (m.t === 'editor') {
+        // the slide editor has its own top bar: hide the app's header while it is open
+        setEditor(!!m.on);
+        nav.setOptions({ headerShown: !m.on });
+      } else if (m.t === 'leave') router.back();
+      else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
       else if (m.t === 'url') {
         flash(`Downloading ${m.name}…`);
@@ -126,8 +135,9 @@ export default function Web() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.card }}>
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: editor ? insets.top : 0 }}>
       <WebView
+        textZoom={100}
         ref={ref}
         source={{ uri: src }}
         applicationNameForUserAgent="DesignStagerApp/2.0"

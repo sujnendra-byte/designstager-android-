@@ -1,0 +1,96 @@
+// Runs inside the AI Presentation page (in the app) and reshapes the website's slide editor for a phone.
+//
+// VIEW page (opens first, after a presentation is generated or opened):
+//   generated slides on top · the selected slide in the centre · layouts at the bottom
+//   · Download / Animate / Preview / Edit design buttons. Nothing else.
+// EDIT page (the Edit design button):
+//   the selected slide, all the editing buttons and the slide selection. Done goes back to the view page.
+export const EDITOR_INJECT = `
+(function(){
+  if (window.__dsEd) return; window.__dsEd = true;
+  var doc = document.documentElement;
+  var DARK = '__MODE__' === 'dark';
+  var BG = DARK ? '#0b0f1e' : '#f4f5f9', BAR = DARK ? '#161b31' : '#ffffff', LINE = DARK ? '#262c48' : '#e4e6ef',
+      TXT = DARK ? '#eef0f7' : '#141a30', BTN = DARK ? '#1f2541' : '#eef0f5';
+  function post(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
+
+  var hideCommon = 'html.ds-ed-view #dsp-ppt-toolbar, html.ds-ed-full #dsp-ppt-toolbar,' +
+    'html.ds-ed-view #dsel-keys, html.ds-ed-full #dsel-keys, html.ds-ed-view .dsx-tact, html.ds-ed-view #ds-suji-btn, html.ds-ed-full #ds-suji-btn,' +
+    'html.ds-ed-view #dsp-ppt-panel-left-header, html.ds-ed-full #dsp-ppt-panel-left-header,' +
+    'html.ds-ed-view #dsds-tile, html.ds-ed-full #dsds-tile, html.ds-ed-view #dsp-ppt-panel-left-footer, html.ds-ed-full #dsp-ppt-panel-left-footer';
+  var css = hideCommon + '{display:none !important}' +
+    /* VIEW: slides on top, selected slide, layouts; no editing */
+    'html.ds-ed-view #dsel-dock, html.ds-ed-view #dsel-panel, html.ds-ed-view #dsp-ppt-bottom-bar, html.ds-ed-view .vp-thumb-del,' +
+    'html.ds-ed-view #ds-eap-btn, html.ds-ed-view #dsel-ov, html.ds-ed-view #vp-collapse-toggle, html.ds-ed-view #dsp-ppt-panel-right > :not(#dsp-ppt-canvas-area){display:none !important}' +
+    'html.ds-ed-view #dsp-editor-fullscreen{padding-top:56px !important;padding-bottom:var(--ds-act-h,86px) !important;box-sizing:border-box !important;background:' + BG + ' !important}' +
+    'html.ds-ed-view #dsp-ppt-workspace{height:100% !important}' +
+    'html.ds-ed-view #dsp-ppt-panel-right{flex:1 1 auto !important;min-height:0 !important;display:flex !important;flex-direction:column !important}' +
+    'html.ds-ed-view #dsp-ppt-canvas-area{flex:1 1 auto !important;min-height:0 !important;height:auto !important}' +
+    'html.ds-ed-view #dsp-vp-panel{bottom:var(--ds-act-h,86px) !important}' +
+    /* EDIT: selected slide + editing buttons + slide selection; no layouts / themes / designs */
+    'html.ds-ed-full #dsp-vp-panel, html.ds-ed-full #dsp-ed-theme-trigger, html.ds-ed-full #ds-tpl-pick-btn{display:none !important}' +
+    'html.ds-ed-full #dsp-editor-fullscreen{padding-top:56px !important;box-sizing:border-box !important;bottom:0 !important;height:100% !important}' +
+    'html.ds-ed-full #dsel-dock .dsel-right{overflow-x:auto !important;flex-wrap:nowrap !important;scrollbar-width:none}' +
+    'html.ds-ed-full #dsel-dock .dsel-right > *{flex:0 0 auto !important}' +
+    /* app bars */
+    '#ds-ed-top,#ds-ed-act{font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
+    '#ds-ed-top{position:fixed;left:0;right:0;top:0;height:56px;z-index:100002;display:none;align-items:center;gap:6px;background:' + BAR + ' !important;border-bottom:1px solid ' + LINE + ';padding:0 10px 0 4px}' +
+    '#ds-ed-top .b{width:44px;height:44px;display:grid;place-items:center;border:0;background:none !important;padding:0;color:' + TXT + ' !important}' +
+    '#ds-ed-top .t{flex:1;font-size:16px;font-weight:600;color:' + TXT + ' !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#ds-ed-top .s{border:1px solid ' + LINE + ' !important;background:' + BAR + ' !important;color:' + TXT + ' !important;border-radius:999px;padding:7px 16px;font:600 13px Poppins,sans-serif;letter-spacing:.8px}' +
+    '#ds-ed-top .d{background:#e7552f !important;border-color:#e7552f !important;color:#fff !important}' +
+    '#ds-ed-act{position:fixed;left:0;right:0;bottom:0;z-index:100002;display:none;gap:8px;background:' + BAR + ' !important;border-top:1px solid ' + LINE + ';padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}' +
+    '#ds-ed-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;padding:10px 2px;min-height:64px;' +
+    'background:' + BTN + ' !important;color:' + TXT + ' !important;font:600 11px Poppins,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase}' +
+    '#ds-ed-act button.p{background:#e7552f !important;color:#fff !important}' +
+    '#ds-ed-act svg,#ds-ed-top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
+    'html.ds-ed-view #ds-ed-top, html.ds-ed-view #ds-ed-act, html.ds-ed-full #ds-ed-top{display:flex}' +
+    'html.ds-ed-full #ds-ed-top .s.v, html.ds-ed-view #ds-ed-top .s.d{display:none}';
+  var st = document.createElement('style'); st.textContent = css; (document.head || doc).appendChild(st);
+
+  var IC = {
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    anim: '<path d="M6 4l13 8-13 8z"/><path d="M3 7v10"/>',
+    prev: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l5 2-5 2zM8 21h8"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'
+  };
+  var full = false, on = false;
+  function click(sel){ var b = document.querySelector(sel); if (b) b.click(); return !!b; }
+  function refit(){ setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 120); setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 600); }
+  function actH(){ var a = document.getElementById('ds-ed-act'); if (a && a.offsetHeight) doc.style.setProperty('--ds-act-h', a.offsetHeight + 'px'); }
+  function bars(){
+    if (document.getElementById('ds-ed-top')) return;
+    var top = document.createElement('div'); top.id = 'ds-ed-top';
+    top.innerHTML = '<button class="b" aria-label="Back"><svg viewBox="0 0 24 24">' + IC.back + '</svg></button><div class="t"></div>' +
+      '<button class="s v">SAVE</button><button class="s d">DONE</button>';
+    top.querySelector('.b').onclick = function(){ if (full) view(); else post({ t:'leave' }); };
+    top.querySelector('.s.v').onclick = function(){ click('#dsp-savebtn'); post({ t:'toast', msg:'Saved' }); };
+    top.querySelector('.s.d').onclick = function(){ click('#dsp-savebtn'); view(); };
+    var act = document.createElement('div'); act.id = 'ds-ed-act';
+    act.innerHTML =
+      '<button data-a="dl"><svg viewBox="0 0 24 24">' + IC.dl + '</svg>Download</button>' +
+      '<button data-a="anim"><svg viewBox="0 0 24 24">' + IC.anim + '</svg>Animate</button>' +
+      '<button data-a="prev"><svg viewBox="0 0 24 24">' + IC.prev + '</svg>Preview</button>' +
+      '<button data-a="edit" class="p"><svg viewBox="0 0 24 24">' + IC.edit + '</svg>Edit design</button>';
+    act.onclick = function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'dl') click('#dsp-buildbtn');
+      else if (a === 'anim') click('#dsan-tb');
+      else if (a === 'prev') click('#dssp-tb');
+      else if (a === 'edit') edit();
+    };
+    document.body.appendChild(top); document.body.appendChild(act);
+  }
+  function title(){ var t = document.getElementById('dsp-etitle'); var el = document.querySelector('#ds-ed-top .t'); if (el) el.textContent = t ? t.textContent.trim() : 'Presentation'; }
+  function view(){ full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); setTimeout(actH, 50); refit(); }
+  function edit(){ full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); refit(); }
+  function check(){
+    var ed = document.querySelector('#dsp-editor-fullscreen.dsp-open');
+    if (ed && !on) { on = true; bars(); title(); view(); post({ t:'editor', on:true }); }
+    else if (!ed && on) { on = false; full = false; doc.classList.remove('ds-ed-view', 'ds-ed-full'); post({ t:'editor', on:false }); }
+    else if (ed) title();
+  }
+  setInterval(check, 600);
+})(); true;`;
