@@ -45,7 +45,17 @@ export const EDITOR_INJECT = `
     '#ds-ed-act button.p{background:#e7552f !important;color:#fff !important}' +
     '#ds-ed-act svg,#ds-ed-top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
     'html.ds-ed-view #ds-ed-top, html.ds-ed-view #ds-ed-act, html.ds-ed-full #ds-ed-top{display:flex}' +
-    'html.ds-ed-full #ds-ed-top .s.v, html.ds-ed-view #ds-ed-top .s.d{display:none}';
+    'html.ds-ed-full #ds-ed-top .s.v, html.ds-ed-view #ds-ed-top .s.d{display:none}' +
+    /* Slide animations panel: its own bottom bar (Download PPTX / Download video) */
+    '#ds-an-act{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:none;gap:8px;background:' + BAR + ' !important;border-top:1px solid ' + LINE + ';' +
+    'padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
+    '#ds-an-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;padding:10px 2px;min-height:64px;' +
+    'background:' + BTN + ' !important;color:' + TXT + ' !important;font:600 11px Poppins,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase}' +
+    '#ds-an-act button.p{background:#e7552f !important;color:#fff !important}' +
+    '#ds-an-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
+    'html.ds-an-open #ds-an-act{display:flex}' +
+    'html.ds-an-open #ds-ed-act{display:none !important}' +
+    '.ds-an-pad{padding-bottom:96px !important}';
   var st = document.createElement('style'); st.textContent = css; (document.head || doc).appendChild(st);
 
   var IC = {
@@ -93,4 +103,56 @@ export const EDITOR_INJECT = `
     else if (ed) title();
   }
   setInterval(check, 600);
+
+  /* ---------- Slide animations panel ---------- */
+  function vis(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  function byText(root, re, sel){
+    var els = (root || document).querySelectorAll(sel || 'button, a, [role="button"], [role="tab"]');
+    for (var i = 0; i < els.length; i++) { var t = (els[i].textContent || '').replace(/\s+/g, ' ').trim(); if (vis(els[i]) && re.test(t)) return els[i]; }
+    return null;
+  }
+  function anPanel(){
+    var hs = document.querySelectorAll('h1,h2,h3,h4,div,span,strong');
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (h.children.length || !/^slide animations$/i.test((h.textContent || '').trim()) || !vis(h)) continue;
+      var p = h;
+      while (p && p !== document.body) { var cs = getComputedStyle(p); if (cs.position === 'fixed' || /auto|scroll/.test(cs.overflowY)) return p; p = p.parentElement; }
+      return h.parentElement;
+    }
+    return null;
+  }
+  var anOpen = false, anEl = null;
+  function anBar(){
+    if (document.getElementById('ds-an-act')) return;
+    var a = document.createElement('div'); a.id = 'ds-an-act';
+    a.innerHTML =
+      '<button data-a="pptx"><svg viewBox="0 0 24 24">' + IC.dl + '</svg>Download PPTX</button>' +
+      '<button data-a="video" class="p"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Download video</button>';
+    a.onclick = function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      var p = anPanel() || document;
+      if (b.getAttribute('data-a') === 'pptx') {
+        var sv = byText(p, /^save animations?$/i);
+        if (sv) sv.click();
+        post({ t:'toast', msg:'Preparing PowerPoint…' });
+        setTimeout(function(){ if (!click('#dsp-buildbtn')) post({ t:'toast', msg:'Download is not ready yet' }); }, sv ? 900 : 50);
+      } else {
+        var tab = byText(p, /all \d+ styles/i);
+        if (tab) tab.click();
+        setTimeout(function(){
+          var p2 = anPanel() || document;
+          var v = byText(p2, /(download|export|make|create|render)[^]{0,20}(video|mp4)|^\W*(video|mp4)$/i);
+          if (v && !/all \d+ styles/i.test(v.textContent)) { v.scrollIntoView({ block:'center' }); v.click(); }
+          else post({ t:'toast', msg:'Choose the video options in this panel' });
+        }, 700);
+      }
+    };
+    document.body.appendChild(a);
+  }
+  setInterval(function(){
+    var p = anPanel();
+    if (p && !anOpen) { anOpen = true; anEl = p; anBar(); doc.classList.add('ds-an-open'); p.classList.add('ds-an-pad'); }
+    else if (!p && anOpen) { anOpen = false; doc.classList.remove('ds-an-open'); if (anEl) anEl.classList.remove('ds-an-pad'); anEl = null; }
+  }, 500);
 })(); true;`;

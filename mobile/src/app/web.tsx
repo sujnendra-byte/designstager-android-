@@ -28,7 +28,9 @@ const INJECT = `
     /* the website's own tool buttons and the credits / + Buy row: the app has its own */
     'html body .dst-bar, html body .dst-bar + div,' +
     '[class*="kodee"], [id*="kodee"], [id*="hostinger-chatbot"], [class*="hostinger-chatbot"], [class*="hts-chatbot"]{display:none !important}' +
-    'html body{display:block !important}';
+    'html body{display:block !important}' +
+    /* Android enlarges small text on its own ("font boosting"), which made slide previews overlap */
+    'html, body, body *{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important}';
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
   setInterval(function(){
