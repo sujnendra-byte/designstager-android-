@@ -17,9 +17,10 @@ import { C } from '../lib/theme';
 const INJECT = `
 (function(){
   if (window.__dsAppWeb) return; window.__dsAppWeb = true;
-  // the app uses the website's light look
-  try { localStorage.setItem('ds-theme', 'light'); } catch (e) {}
-  document.documentElement.classList.remove('ds-dark', 'mode-dark');
+  // the page follows the app's Light / Dark setting
+  var mode = '__MODE__';
+  try { localStorage.setItem('ds-theme', mode); } catch (e) {}
+  if (mode === 'light') document.documentElement.classList.remove('ds-dark', 'mode-dark');
   var css = 'html body #masthead, html body .site-header, html body .elementor-location-header,' +
     'html body .elementor-location-footer, html body footer.site-footer, html body #colophon,' +
     /* the website's own tool buttons and the credits / + Buy row: the app has its own */
@@ -69,6 +70,7 @@ export default function Web() {
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
   const [note, setNote] = useState('');
+  const inject = INJECT.replace('__MODE__', C.mode);
 
   useLayoutEffect(() => {
     nav.setOptions({ title: title || '' });
@@ -124,13 +126,13 @@ export default function Web() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+    <View style={{ flex: 1, backgroundColor: C.card }}>
       <WebView
         ref={ref}
         source={{ uri: src }}
         applicationNameForUserAgent="DesignStagerApp/2.0"
-        injectedJavaScriptBeforeContentLoaded={INJECT}
-        injectedJavaScript={INJECT}
+        injectedJavaScriptBeforeContentLoaded={inject}
+        injectedJavaScript={inject}
         onMessage={onMessage}
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
@@ -140,7 +142,7 @@ export default function Web() {
         setSupportMultipleWindows={false}
         startInLoadingState
         renderLoading={() => (
-          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
+          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card }}>
             <ActivityIndicator color={C.orange} />
           </View>
         )}

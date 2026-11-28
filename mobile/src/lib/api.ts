@@ -154,3 +154,23 @@ export async function webUrl(path: string) {
     return SITE + path;
   }
 }
+
+/* ---------- AI Document (the website's own routes) ---------- */
+export type DocOutline = { title?: string; subtitle?: string; kicker?: string; cover_q?: string; sections?: { heading: string }[] };
+export type DocStart = {
+  job: string;
+  fixed?: boolean;
+  doc?: { title?: string; subtitle?: string; blocks?: any[] };
+  outline?: DocOutline;
+  cost?: number;
+  credits_balance?: number;
+};
+export const docCost = (pages: number, mode: 'ai' | 'preserve') =>
+  api<{ pages: number; cost: number; credits: number }>('ds/v1/doc-cost', { query: { pages, mode } });
+export const docStart = (body: any) => api<DocStart>('ds/v1/doc-start', { body });
+export const docSection = (job: string, index: number) => api<{ blocks: any[] }>('ds/v1/doc-section', { body: { job, index } });
+export const docFinish = (job: string) => api<{ refund?: number; credits_balance?: number }>('ds/v1/doc-finish', { body: { job } });
+export const saveDoc = (doc: any, id = 0) => api<{ doc_id: number }>('ds/v1/save-doc', { body: { doc_id: id, doc } });
+export type SavedDoc = { id: number; title: string; updated: number; type?: string; pages?: number };
+export const getMyDocs = (offset = 0) =>
+  api<{ docs: SavedDoc[]; total: number; next_offset: number }>('ds/v1/my-docs', { query: { offset, limit: 20 } });

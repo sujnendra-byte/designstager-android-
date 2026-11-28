@@ -10,6 +10,7 @@ import { getLoginOptions, SITE } from '../lib/api';
 import * as WebBrowser from 'expo-web-browser';
 import { Provider } from '../lib/webLogin';
 import { C, F, R } from '../lib/theme';
+import { themeVersion } from '../lib/theme';
 
 function openSite(path: string) {
   WebBrowser.openBrowserAsync(SITE + path).catch(() => null);
@@ -87,7 +88,7 @@ export default function Login() {
     <Pressable
       onPress={() => go(p)}
       disabled={!!busy}
-      style={({ pressed }) => [s.btn, dark && { backgroundColor: C.orange, borderColor: C.orange }, { opacity: busy && busy !== p ? 0.5 : pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [st().btn, dark && { backgroundColor: C.orange, borderColor: C.orange }, { opacity: busy && busy !== p ? 0.5 : pressed ? 0.85 : 1 }]}
     >
       {busy === p ? <ActivityIndicator color={dark ? '#fff' : C.text} /> : icon}
       <T w="medium" size={15.5} color={dark ? '#fff' : C.text} style={{ marginLeft: 12 }}>
@@ -112,7 +113,7 @@ export default function Login() {
             </T>
           </View>
 
-          <View style={s.box}>
+          <View style={st().box}>
             <T w="bold" size={20}>
               Log in
             </T>
@@ -131,7 +132,7 @@ export default function Login() {
               keyboardType="email-address"
               textContentType="username"
               autoComplete="username"
-              style={s.input}
+              style={st().input}
               placeholder="you@example.com"
               placeholderTextColor="#a0a5bd"
             />
@@ -145,13 +146,13 @@ export default function Login() {
                 secureTextEntry={!show}
                 textContentType="password"
                 autoComplete="password"
-                style={[s.input, { paddingRight: 48 }]}
+                style={[st().input, { paddingRight: 48 }]}
                 placeholder="Your password"
                 placeholderTextColor="#a0a5bd"
                 onSubmitEditing={passwordLogin}
                 returnKeyType="go"
               />
-              <Pressable onPress={() => setShow(!show)} style={s.eye} hitSlop={10}>
+              <Pressable onPress={() => setShow(!show)} style={st().eye} hitSlop={10}>
                 <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.sub} />
               </Pressable>
             </View>
@@ -163,12 +164,12 @@ export default function Login() {
 
             <Button title="Log in" onPress={passwordLogin} loading={busy === 'password'} disabled={!user || !pass || !!busy} style={{ marginTop: 14 }} />
 
-            <View style={s.or}>
-              <View style={s.line} />
+            <View style={st().or}>
+              <View style={st().line} />
               <T size={12.5} color={C.sub} style={{ marginHorizontal: 10 }}>
                 or
               </T>
-              <View style={s.line} />
+              <View style={st().line} />
             </View>
 
             <Btn p="google" label="Continue with Google" icon={<GoogleIcon />} />
@@ -198,14 +199,15 @@ export default function Login() {
   );
 }
 
-const s = StyleSheet.create({
-  box: { backgroundColor: '#fff', borderRadius: R.lg, padding: 20 },
+const mkS = () =>
+  StyleSheet.create({
+  box: { backgroundColor: C.card, borderRadius: R.lg, padding: 20 },
   input: {
     height: 50,
     borderRadius: R.sm,
     borderWidth: 1,
     borderColor: C.line,
-    backgroundColor: '#fafbfd',
+    backgroundColor: C.input,
     paddingHorizontal: 14,
     marginTop: 6,
     fontFamily: F.regular,
@@ -220,10 +222,21 @@ const s = StyleSheet.create({
     borderRadius: R.md,
     borderWidth: 1,
     borderColor: C.line,
-    backgroundColor: '#fff',
+    backgroundColor: C.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
 });
+
+// styles follow the app theme (rebuilt when it changes)
+let _s: ReturnType<typeof mkS> | null = null;
+let _v = -1;
+function st() {
+  if (!_s || _v !== themeVersion()) {
+    _s = mkS();
+    _v = themeVersion();
+  }
+  return _s;
+}

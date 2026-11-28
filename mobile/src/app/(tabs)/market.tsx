@@ -84,7 +84,7 @@ export default function Market() {
         }}
         ListHeaderComponent={
           <View style={{ paddingTop: 14, paddingBottom: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: R.md, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, height: 46 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, height: 46 }}>
               <Ionicons name="search" size={18} color={C.sub} />
               <TextInput
                 value={search}

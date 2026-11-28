@@ -15,7 +15,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: C.orange,
         tabBarInactiveTintColor: '#8a90aa',
         tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11 },
-        tabBarStyle: { borderTopColor: C.line, backgroundColor: '#fff' },
+        tabBarStyle: { borderTopColor: C.line, backgroundColor: C.card },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline') }} />

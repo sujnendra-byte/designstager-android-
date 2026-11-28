@@ -14,8 +14,8 @@ export function openWeb(path: string, title: string) {
 
 export function ToolCard({ tool, width }: { tool: Tool; width: number }) {
   return (
-    <Card style={{ width, padding: 14, marginBottom: 12 }} onPress={() => openWeb(tool.path, tool.title)}>
-      <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: tool.bg, alignItems: 'center', justifyContent: 'center' }}>
+    <Card style={{ width, padding: 14, marginBottom: 12 }} onPress={() => (tool.route ? router.push(tool.route as any) : openWeb(tool.path, tool.title))}>
+      <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: C.soft[tool.soft], alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={tool.icon} size={24} color={tool.tint} />
       </View>
       <T w="medium" size={14.5} style={{ marginTop: 12 }} numberOfLines={1}>
@@ -36,7 +36,7 @@ export function DeckCard({ d, width }: { d: Draft; width: number }) {
   const img = d.first_slide?.image_data;
   return (
     <Card style={{ width, marginBottom: 14, overflow: 'hidden' }} onPress={() => openDeck(d)}>
-      <View style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#e9ebf3' }}>
+      <View style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: C.ph }}>
         {img ? (
           <Image source={{ uri: img }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
         ) : (
@@ -63,7 +63,7 @@ export function MarketCard({ item, width }: { item: MarketItem; width: number })
       onPress={() => router.push({ pathname: '/market-item', params: { item: JSON.stringify(item) } })}
       style={({ pressed }) => [{ width, marginBottom: 14, opacity: pressed ? 0.85 : 1 }]}
     >
-      <View style={{ borderRadius: R.sm, overflow: 'hidden', backgroundColor: '#e9ebf3', aspectRatio: 16 / 10 }}>
+      <View style={{ borderRadius: R.sm, overflow: 'hidden', backgroundColor: C.ph, aspectRatio: 16 / 10 }}>
         {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
         <Badge pro={item.pro} />
       </View>

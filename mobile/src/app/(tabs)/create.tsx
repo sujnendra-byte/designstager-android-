@@ -40,7 +40,7 @@ export default function Create() {
             style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}
             onPress={() => openWeb(`/ai-presentation/#ds-mode=${m.mode}`, m.title)}
           >
-            <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#fde7df', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: C.soft.orange, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={m.icon} size={21} color={C.orange} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>

@@ -1,18 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, useWindowDimensions, View } from 'react-native';
+import { FlatList, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Header from '../../components/Header';
 import { DeckCard, timeAgo } from '../../components/Cards';
 import { Card, Chip, Empty, Loading, T } from '../../components/ui';
-import { AiImage, Draft, getMyAudio, getMyImages, getMyPpts, getMyVideos, MediaItem } from '../../lib/api';
+import { AiImage, Draft, getMyAudio, getMyDocs, getMyImages, getMyPpts, getMyVideos, MediaItem, SavedDoc } from '../../lib/api';
+import { openWeb } from '../../components/Cards';
+import { DOC_TYPES } from '../../lib/docTypes';
 import { downloadAndShare } from '../../lib/download';
 import { C } from '../../lib/theme';
 
-type Kind = 'ppt' | 'img' | 'audio' | 'video';
+type Kind = 'ppt' | 'doc' | 'img' | 'audio' | 'video';
 const KINDS: { k: Kind; label: string }[] = [
   { k: 'ppt', label: 'Presentations' },
+  { k: 'doc', label: 'Documents' },
   { k: 'img', label: 'Images' },
   { k: 'audio', label: 'Audio' },
   { k: 'video', label: 'Videos' },
@@ -40,6 +43,9 @@ export default function Creations() {
         if (kind === 'ppt') {
           const r = await getMyPpts(offset);
           items = r.drafts; nx = r.next_offset; tot = r.total;
+        } else if (kind === 'doc') {
+          const r = await getMyDocs(offset);
+          items = r.docs; nx = r.next_offset; tot = r.total;
         } else if (kind === 'img') {
           const r = await getMyImages(offset);
           items = r.images; nx = r.next_offset; tot = r.total;
@@ -74,12 +80,32 @@ export default function Creations() {
 
   const render = ({ item }: { item: any }) => {
     if (kind === 'ppt') return <DeckCard d={item as Draft} width={colW} />;
+    if (kind === 'doc') {
+      const d = item as SavedDoc;
+      const typeName = DOC_TYPES.find((x) => x.id === d.type)?.name || 'Document';
+      return (
+        <Card style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }} onPress={() => openWeb(`/ai-document/?doc=${d.id}`, d.title || typeName)}>
+          <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: C.soft.blue, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="document-text-outline" size={20} color="#2f6fe7" />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <T w="medium" size={14} numberOfLines={1}>
+              {d.title || 'Untitled'}
+            </T>
+            <T size={12} color={C.sub}>
+              {[typeName, d.updated ? timeAgo(d.updated) : ''].filter(Boolean).join(' · ')}
+            </T>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={C.sub} />
+        </Card>
+      );
+    }
     if (kind === 'img') {
       const im = item as AiImage;
       return (
         <Pressable
           onPress={() => router.push({ pathname: '/viewer', params: { url: im.url, title: im.prompt?.slice(0, 40) || 'AI image' } })}
-          style={{ width: colW, aspectRatio: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: '#e9ebf3', marginBottom: 10 }}
+          style={{ width: colW, aspectRatio: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: C.ph, marginBottom: 10 }}
         >
           <Image source={{ uri: im.url }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
         </Pressable>
@@ -89,7 +115,7 @@ export default function Creations() {
     const title = m.label || m.prompt || (kind === 'audio' ? 'Audio' : 'Video');
     return (
       <Card style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }} onPress={() => Linking.openURL(m.url)}>
-        <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: kind === 'audio' ? '#fdf0d9' : '#fce4ef', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: kind === 'audio' ? C.soft.amber : C.soft.pink, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={kind === 'audio' ? 'musical-notes' : 'play'} size={20} color={kind === 'audio' ? '#d97706' : '#db2777'} />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
@@ -110,10 +136,12 @@ export default function Creations() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Header title="My Creations" />
-      <View style={{ flexDirection: 'row', paddingHorizontal: pad, paddingVertical: 12 }}>
-        {KINDS.map((k) => (
-          <Chip key={k.k} label={k.label} on={kind === k.k} onPress={() => setKind(k.k)} />
-        ))}
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingVertical: 12 }}>
+          {KINDS.map((k) => (
+            <Chip key={k.k} label={k.label} on={kind === k.k} onPress={() => setKind(k.k)} />
+          ))}
+        </ScrollView>
       </View>
       <FlatList
         key={kind}

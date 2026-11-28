@@ -3,6 +3,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextProps, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { C, F, R, shadow } from '../lib/theme';
+import { themeVersion } from '../lib/theme';
 
 export function T(props: TextProps & { w?: 'regular' | 'medium' | 'bold'; size?: number; color?: string }) {
   const { w = 'regular', size = 14, color = C.text, style, ...rest } = props;
@@ -12,12 +13,12 @@ export function T(props: TextProps & { w?: 'regular' | 'medium' | 'bold'; size?:
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.85 }]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [st().card, style, pressed && { opacity: 0.85 }]}>
         {children}
       </Pressable>
     );
   }
-  return <View style={[s.card, style]}>{children}</View>;
+  return <View style={[st().card, style]}>{children}</View>;
 }
 
 export function Button({
@@ -43,7 +44,7 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [st().btn, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}
     >
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -61,7 +62,7 @@ export function Button({
 
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.navy, borderColor: C.navy }]}>
+    <Pressable onPress={onPress} style={[st().chip, on && { backgroundColor: C.mode === 'dark' ? C.orange : C.navy, borderColor: C.mode === 'dark' ? C.orange : C.navy }]}>
       <T w="medium" size={12.5} color={on ? '#fff' : C.text}>
         {label}
       </T>
@@ -71,7 +72,7 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
 
 export function Badge({ pro }: { pro: boolean }) {
   return (
-    <View style={[s.badge, { backgroundColor: pro ? C.gold : C.green }]}>
+    <View style={[st().badge, { backgroundColor: pro ? C.gold : C.green }]}>
       <T w="bold" size={10} color="#fff">
         {pro ? 'PRO' : 'FREE'}
       </T>
@@ -105,7 +106,7 @@ export function Loading() {
 
 export function CreditsPill({ credits }: { credits?: number }) {
   return (
-    <View style={s.pill}>
+    <View style={st().pill}>
       <Ionicons name="star" size={13} color={C.gold} />
       <T w="medium" size={13} color="#fff" style={{ marginLeft: 5 }}>
         {credits ?? '–'} cr
@@ -114,10 +115,22 @@ export function CreditsPill({ credits }: { credits?: number }) {
   );
 }
 
-const s = StyleSheet.create({
+const mkS = () =>
+  StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.md, ...shadow },
   btn: { height: 50, borderRadius: R.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: R.pill, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', marginRight: 8 },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: R.pill, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, marginRight: 8 },
   badge: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,.14)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.pill },
 });
+
+// styles follow the app theme (rebuilt when it changes)
+let _s: ReturnType<typeof mkS> | null = null;
+let _v = -1;
+function st() {
+  if (!_s || _v !== themeVersion()) {
+    _s = mkS();
+    _v = themeVersion();
+  }
+  return _s;
+}

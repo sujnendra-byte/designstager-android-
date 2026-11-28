@@ -47,7 +47,7 @@ export default function Home() {
         </T>
 
         <Card style={{ padding: 16, marginBottom: 20, flexDirection: 'row', alignItems: 'center' }} onPress={() => router.push('/account')}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#fff4dc', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.soft.gold, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="star" size={22} color={C.gold} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>

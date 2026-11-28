@@ -42,7 +42,7 @@ export default function MarketItemScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: '#e9ebf3', width: width - 32, aspectRatio: 16 / 10 }}>
+      <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: C.ph, width: width - 32, aspectRatio: 16 / 10 }}>
         {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : null}
         <Badge pro={item.pro} />
       </View>

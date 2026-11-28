@@ -6,6 +6,7 @@ import Header from '../../components/Header';
 import { openWeb, timeAgo } from '../../components/Cards';
 import { Card, T } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { Pref, useThemeMode } from '../../lib/themeMode';
 import { api, getCreditLog } from '../../lib/api';
 import { C } from '../../lib/theme';
 
@@ -13,6 +14,7 @@ type Row = { type?: string; prompt?: string; description?: string; product_name?
 
 export default function Account() {
   const { me, refresh, signOut } = useAuth();
+  const { pref, setPref } = useThemeMode();
   const [log, setLog] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -105,6 +107,31 @@ export default function Account() {
             </T>
           </Card>
         ) : null}
+
+        <T w="bold" size={16} style={{ marginTop: 22, marginBottom: 10 }}>
+          Appearance
+        </T>
+        <Card style={{ padding: 6, flexDirection: 'row' }}>
+          {([
+            ['light', 'Light', 'sunny-outline'],
+            ['dark', 'Dark', 'moon-outline'],
+            ['system', 'Phone setting', 'phone-portrait-outline'],
+          ] as [Pref, string, any][]).map(([k, label, icon]) => {
+            const on = pref === k;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setPref(k)}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 10, backgroundColor: on ? C.orange : 'transparent' }}
+              >
+                <Ionicons name={icon} size={20} color={on ? '#fff' : C.text} />
+                <T w="medium" size={12} color={on ? '#fff' : C.text} style={{ marginTop: 4 }}>
+                  {label}
+                </T>
+              </Pressable>
+            );
+          })}
+        </Card>
 
         <T w="bold" size={16} style={{ marginTop: 22, marginBottom: 10 }}>
           Credit history
