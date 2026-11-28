@@ -13,7 +13,7 @@ function Gate() {
   const segments = useSegments();
   useEffect(() => {
     if (!ready) return;
-    const onLogin = segments[0] === 'login';
+    const onLogin = segments[0] === 'login' || segments[0] === 'auth';
     if (!signedIn && !onLogin) router.replace('/login');
     else if (signedIn && onLogin) router.replace('/');
     SplashScreen.hideAsync().catch(() => null);
@@ -31,6 +31,7 @@ function Gate() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="web" options={{ title: '' }} />
       <Stack.Screen name="market-item" options={{ title: 'Marketplace' }} />
       <Stack.Screen name="viewer" options={{ title: '', presentation: 'fullScreenModal', headerShown: false }} />

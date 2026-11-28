@@ -1,7 +1,7 @@
 // Who is logged in. The token lives in the phone's secure storage.
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { exchangeCode, getMe, loadToken, logout as apiLogout, Me, saveToken, setSignedOutHandler } from './api';
-import { Provider, websiteLogin } from './webLogin';
+import { exchangeCode, getMe, loadToken, login as apiLogin, logout as apiLogout, Me, saveToken, setSignedOutHandler } from './api';
+import { Provider, takePendingVerifier, websiteLogin } from './webLogin';
 
 type AuthState = {
   ready: boolean;
@@ -9,6 +9,8 @@ type AuthState = {
   me: Me | null;
   refresh: () => Promise<void>;
   signIn: (provider: Provider) => Promise<void>;
+  signInPassword: (user: string, pass: string) => Promise<void>;
+  finishWebLogin: (code: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -53,6 +55,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refresh]
   );
 
+  const signInPassword = useCallback(
+    async (user: string, pass: string) => {
+      const r = await apiLogin(user, pass);
+      await saveToken(r.token);
+      setSignedIn(true);
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const finishWebLogin = useCallback(
+    async (code: string) => {
+      const verifier = takePendingVerifier();
+      if (!verifier) throw new Error('Sign-in expired. Please try again.');
+      const r = await exchangeCode(code, verifier);
+      await saveToken(r.token);
+      setSignedIn(true);
+      await refresh();
+    },
+    [refresh]
+  );
+
   const signOut = useCallback(async () => {
     await apiLogout();
     await saveToken(null);
@@ -60,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMe(null);
   }, []);
 
-  return <Ctx.Provider value={{ ready, signedIn, me, refresh, signIn, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, signedIn, me, refresh, signIn, signInPassword, finishWebLogin, signOut }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

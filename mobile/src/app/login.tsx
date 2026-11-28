@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { T } from '../components/ui';
+import { Button, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { getLoginOptions } from '../lib/api';
+import { getLoginOptions, SITE } from '../lib/api';
+import * as WebBrowser from 'expo-web-browser';
 import { Provider } from '../lib/webLogin';
-import { C, R } from '../lib/theme';
+import { C, F, R } from '../lib/theme';
+
+function openSite(path: string) {
+  WebBrowser.openBrowserAsync(SITE + path).catch(() => null);
+}
 
 function GoogleIcon() {
   return (
@@ -32,8 +37,11 @@ function MicrosoftIcon() {
 }
 
 export default function Login() {
-  const { signIn } = useAuth();
-  const [busy, setBusy] = useState<Provider | null>(null);
+  const { signIn, signInPassword } = useAuth();
+  const [busy, setBusy] = useState<Provider | 'password' | null>(null);
+  const [user, setUser] = useState('');
+  const [pass, setPass] = useState('');
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [opts, setOpts] = useState<{ google: boolean; microsoft: boolean } | null>(null);
   const [siteReady, setSiteReady] = useState(true);
@@ -47,7 +55,23 @@ export default function Login() {
       });
   }, []);
 
+  async function passwordLogin() {
+    setErr('');
+    setBusy('password');
+    try {
+      await signInPassword(user.trim(), pass);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not log in.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function go(p: Provider) {
+    if (opts && p !== 'email' && !opts[p]) {
+      setErr(`${p === 'google' ? 'Google' : 'Microsoft'} sign-in is coming soon. Please use your email and password for now.`);
+      return;
+    }
     setErr('');
     setBusy(p);
     try {
@@ -76,7 +100,8 @@ export default function Login() {
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', marginBottom: 32 }}>
             <Image source={require('../../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 20 }} />
             <T w="bold" size={28} color="#fff" style={{ marginTop: 16 }}>
@@ -89,24 +114,68 @@ export default function Login() {
 
           <View style={s.box}>
             <T w="bold" size={20}>
-              Welcome
+              Log in
             </T>
-            <T size={13} color={C.sub} style={{ marginTop: 2, marginBottom: 18 }}>
-              Log in or create your free account
+            <T size={13} color={C.sub} style={{ marginTop: 2, marginBottom: 16 }}>
+              Use your designstager.com account
             </T>
 
-            {!opts ? (
-              <ActivityIndicator color={C.orange} style={{ marginVertical: 30 }} />
-            ) : (
-              <>
-                {opts.google ? <Btn p="google" label="Continue with Google" icon={<GoogleIcon />} /> : null}
-                {opts.microsoft ? <Btn p="microsoft" label="Continue with Microsoft" icon={<MicrosoftIcon />} /> : null}
-                <Btn p="email" label="Continue with email" icon={<Ionicons name="mail-outline" size={20} color="#fff" />} dark />
-              </>
-            )}
+            <T w="medium" size={12.5} color={C.sub}>
+              Username or email
+            </T>
+            <TextInput
+              value={user}
+              onChangeText={setUser}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="username"
+              autoComplete="username"
+              style={s.input}
+              placeholder="you@example.com"
+              placeholderTextColor="#a0a5bd"
+            />
+            <T w="medium" size={12.5} color={C.sub} style={{ marginTop: 12 }}>
+              Password
+            </T>
+            <View>
+              <TextInput
+                value={pass}
+                onChangeText={setPass}
+                secureTextEntry={!show}
+                textContentType="password"
+                autoComplete="password"
+                style={[s.input, { paddingRight: 48 }]}
+                placeholder="Your password"
+                placeholderTextColor="#a0a5bd"
+                onSubmitEditing={passwordLogin}
+                returnKeyType="go"
+              />
+              <Pressable onPress={() => setShow(!show)} style={s.eye} hitSlop={10}>
+                <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.sub} />
+              </Pressable>
+            </View>
+            <Pressable onPress={() => openSite('/lostpassword/')} style={{ alignSelf: 'flex-end', marginTop: 8 }} hitSlop={8}>
+              <T w="medium" size={13} color={C.orange}>
+                Forgot password?
+              </T>
+            </Pressable>
+
+            <Button title="Log in" onPress={passwordLogin} loading={busy === 'password'} disabled={!user || !pass || !!busy} style={{ marginTop: 14 }} />
+
+            <View style={s.or}>
+              <View style={s.line} />
+              <T size={12.5} color={C.sub} style={{ marginHorizontal: 10 }}>
+                or
+              </T>
+              <View style={s.line} />
+            </View>
+
+            <Btn p="google" label="Continue with Google" icon={<GoogleIcon />} />
+            <Btn p="microsoft" label="Continue with Microsoft" icon={<MicrosoftIcon />} />
 
             {err ? (
-              <T size={13} color="#dc2626" style={{ marginTop: 6 }}>
+              <T size={13} color="#dc2626" style={{ marginTop: 4 }}>
                 {err}
               </T>
             ) : null}
@@ -115,12 +184,15 @@ export default function Login() {
                 Sign-in isn't switched on yet on designstager.com (the DesignStager App API plugin is missing).
               </T>
             ) : null}
-
-            <T size={12} color={C.sub} style={{ marginTop: 14, textAlign: 'center' }}>
-              You'll sign in on designstager.com in a secure window, then come straight back here.
-            </T>
           </View>
+
+          <Pressable onPress={() => go('email')} style={{ marginTop: 22, alignSelf: 'center' }} hitSlop={8}>
+            <T size={14} color="rgba(255,255,255,.8)">
+              New here? <T w="medium" size={14} color="#fff">Create a free account</T>
+            </T>
+          </Pressable>
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
@@ -128,6 +200,21 @@ export default function Login() {
 
 const s = StyleSheet.create({
   box: { backgroundColor: '#fff', borderRadius: R.lg, padding: 20 },
+  input: {
+    height: 50,
+    borderRadius: R.sm,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: '#fafbfd',
+    paddingHorizontal: 14,
+    marginTop: 6,
+    fontFamily: F.regular,
+    fontSize: 15,
+    color: C.text,
+  },
+  eye: { position: 'absolute', right: 14, top: 21 },
+  or: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
+  line: { flex: 1, height: 1, backgroundColor: C.line },
   btn: {
     height: 52,
     borderRadius: R.md,

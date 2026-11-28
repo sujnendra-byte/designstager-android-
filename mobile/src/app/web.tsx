@@ -17,9 +17,14 @@ import { C } from '../lib/theme';
 const INJECT = `
 (function(){
   if (window.__dsAppWeb) return; window.__dsAppWeb = true;
+  // the app uses the website's light look
+  try { localStorage.setItem('ds-theme', 'light'); } catch (e) {}
+  document.documentElement.classList.remove('ds-dark', 'mode-dark');
   var css = 'html body #masthead, html body .site-header, html body .elementor-location-header,' +
     'html body .elementor-location-footer, html body footer.site-footer, html body #colophon,' +
-    '[class*="kodee"], [id*="kodee"], [id*="hostinger-chatbot"], [class*="hostinger-chatbot"]{display:none !important}' +
+    /* the website's own tool buttons and the credits / + Buy row: the app has its own */
+    'html body .dst-bar, html body .dst-bar + div,' +
+    '[class*="kodee"], [id*="kodee"], [id*="hostinger-chatbot"], [class*="hostinger-chatbot"], [class*="hts-chatbot"]{display:none !important}' +
     'html body{display:block !important}';
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
@@ -123,6 +128,7 @@ export default function Web() {
       <WebView
         ref={ref}
         source={{ uri: src }}
+        applicationNameForUserAgent="DesignStagerApp/2.0"
         injectedJavaScriptBeforeContentLoaded={INJECT}
         injectedJavaScript={INJECT}
         onMessage={onMessage}

@@ -7,6 +7,15 @@ import { SITE } from './api';
 export type Provider = 'google' | 'microsoft' | 'email';
 const RETURN = 'designstager://auth';
 
+// The secret for the sign-in in progress. Kept so the /auth screen can finish the sign-in if Android
+// hands the website's reply to the app directly instead of to the secure browser window.
+let pendingVerifier: string | null = null;
+export function takePendingVerifier() {
+  const v = pendingVerifier;
+  pendingVerifier = null;
+  return v;
+}
+
 function b64url(b64: string) {
   return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -24,10 +33,15 @@ export async function websiteLogin(provider: Provider) {
     encoding: Crypto.CryptoEncoding.BASE64,
   });
   const challenge = b64url(digest);
+  pendingVerifier = verifier;
   const url = `${SITE}/?ds_app_auth=start&provider=${provider}&challenge=${challenge}`;
   const res = await WebBrowser.openAuthSessionAsync(url, RETURN);
-  if (res.type !== 'success') throw new Error('');
-  const q = new URL(res.url).searchParams;
+  if (res.type !== 'success') {
+    // On some phones the reply goes straight to the app's /auth screen, which finishes the sign-in itself.
+    throw new Error('');
+  }
+  pendingVerifier = null;
+  const q = parseQuery(res.url);
   const err = q.get('error');
   if (err) throw new Error(ERRORS[err] || ERRORS.failed);
   const code = q.get('code');
@@ -35,7 +49,19 @@ export async function websiteLogin(provider: Provider) {
   return { code, verifier };
 }
 
-const ERRORS: Record<string, string> = {
+export function parseQuery(url: string) {
+  const out = new Map<string, string>();
+  const i = url.indexOf('?');
+  if (i >= 0) {
+    for (const part of url.slice(i + 1).split('&')) {
+      const [k, v = ''] = part.split('=');
+      if (k) out.set(decodeURIComponent(k), decodeURIComponent(v.replace(/\+/g, ' ')));
+    }
+  }
+  return { get: (k: string) => out.get(k) ?? null };
+}
+
+export const ERRORS: Record<string, string> = {
   cancelled: 'Sign-in was cancelled.',
   expired: 'That sign-in took too long. Please try again.',
   failed: 'We could not sign you in. Please try again.',

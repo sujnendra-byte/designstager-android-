@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -416,3 +416,27 @@ add_filter( 'rest_allowed_cors_headers', function ( $h ) { $h[] = 'X-DS-App-Toke
 
 /* Google & Microsoft login + app sign-in through the website */
 require_once __DIR__ . '/social-login.php';
+
+/* ------------------------------------------------------------------ pages opened inside the app */
+
+/** True when the page is being shown inside the DesignStager app (the app adds "DesignStagerApp" to its browser name). */
+function dsapp_is_app_view() {
+	return isset( $_SERVER['HTTP_USER_AGENT'] ) && strpos( $_SERVER['HTTP_USER_AGENT'], 'DesignStagerApp' ) !== false;
+}
+
+/* Hostinger's site-owner assistant ("Kodee / Agent") is not for app users: on a phone its sidebar covers or
+   hides the whole page. Don't load it inside the app (the website is not affected). */
+add_filter( 'script_loader_tag', function ( $tag, $handle, $src ) {
+	return ( dsapp_is_app_view() && strpos( (string) $src, '/plugins/hostinger-ai-assistant/' ) !== false ) ? '' : $tag;
+}, 99, 3 );
+add_filter( 'style_loader_tag', function ( $tag, $handle, $href ) {
+	return ( dsapp_is_app_view() && strpos( (string) $href, '/plugins/hostinger-ai-assistant/' ) !== false ) ? '' : $tag;
+}, 99, 3 );
+add_action( 'wp_print_scripts', function () {
+	if ( ! dsapp_is_app_view() ) return;
+	global $wp_scripts;
+	if ( empty( $wp_scripts->registered ) ) return;
+	foreach ( $wp_scripts->registered as $h => $s ) {
+		if ( ! empty( $s->src ) && strpos( (string) $s->src, '/plugins/hostinger-ai-assistant/' ) !== false ) wp_dequeue_script( $h );
+	}
+}, 99 );
