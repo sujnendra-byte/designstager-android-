@@ -70,7 +70,9 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
+/** Only Pro items are labelled: free designs are not singled out (they are found like any other design). */
 export function Badge({ pro }: { pro: boolean }) {
+  if (!pro) return null;
   return (
     <View style={[st().badge, { backgroundColor: pro ? C.gold : C.green }]}>
       <T w="bold" size={10} color="#fff">

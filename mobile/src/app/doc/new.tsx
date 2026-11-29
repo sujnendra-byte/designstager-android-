@@ -138,7 +138,10 @@ export default function NewDoc() {
               return (
                 <Pressable
                   key={k}
-                  onPress={() => setMode(k)}
+                  onPress={() => {
+                    setMode(k);
+                    setErr('');
+                  }}
                   style={{ flex: 1, padding: 12, borderRadius: R.md, borderWidth: 1.5, borderColor: on ? C.orange : C.line, backgroundColor: on ? C.soft.orange : C.card }}
                 >
                   <Ionicons name={icon} size={20} color={on ? C.orange : C.sub} />
@@ -184,8 +187,8 @@ export default function NewDoc() {
               <Switch
                 value={useAi && !aiLocked}
                 onValueChange={toggleAi}
-                trackColor={{ false: C.line, true: '#2563eb' }}
-                thumbColor="#fff"
+                trackColor={{ false: '#b9c0cf', true: '#2563eb' }}
+                thumbColor={useAi && !aiLocked ? '#fff' : '#f4f5f9'}
               />
               <T w="bold" size={13.5}>Use AI</T>
               {aiLocked ? <Ionicons name="lock-closed" size={13} color={C.sub} /> : null}

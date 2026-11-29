@@ -1,10 +1,11 @@
-import React from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Badge, Card, T } from './ui';
-import { Draft, MarketItem } from '../lib/api';
+import { Draft, MarketItem, marketDownload } from '../lib/api';
+import { downloadAndShare } from '../lib/download';
 import { Tool } from '../lib/tools';
 import { C, R } from '../lib/theme';
 
@@ -70,10 +71,57 @@ export function MarketCard({ item, width }: { item: MarketItem; width: number })
           <NoThumb item={item} />
         )}
         <Badge pro={item.pro} />
+        <QuickDownload item={item} />
       </View>
       <T w="medium" size={12.5} numberOfLines={2} style={{ marginTop: 6 }}>
         {item.title}
       </T>
+    </Pressable>
+  );
+}
+
+/** Small round button on a Marketplace card: download straight away (same daily limits as the item page). */
+function QuickDownload({ item }: { item: MarketItem }) {
+  const [busy, setBusy] = useState(false);
+  const [pct, setPct] = useState(0);
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    setPct(0);
+    try {
+      const r = await marketDownload(item.id);
+      await downloadAndShare(r.url, r.title || item.title, setPct);
+    } catch (e: any) {
+      Alert.alert('Download', e?.message || 'Download failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Pressable
+      onPress={go}
+      hitSlop={8}
+      accessibilityLabel={`Download ${item.title}`}
+      style={({ pressed }) => ({
+        position: 'absolute',
+        right: 6,
+        bottom: 6,
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: pressed ? C.orange : 'rgba(20,26,48,0.72)',
+      })}>
+      {busy ? (
+        pct > 0 && pct < 1 ? (
+          <T w="bold" size={9} color="#fff">{Math.round(pct * 100)}%</T>
+        ) : (
+          <ActivityIndicator size="small" color="#fff" />
+        )
+      ) : (
+        <Ionicons name="download-outline" size={17} color="#fff" />
+      )}
     </Pressable>
   );
 }

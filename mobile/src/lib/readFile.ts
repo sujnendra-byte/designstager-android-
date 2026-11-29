@@ -40,7 +40,8 @@ async function docxText(b64: string) {
 /** Opens the phone's file picker. PDFs come back as base64 for the PDF reader page. */
 export async function pickDocumentFile(): Promise<Picked | null> {
   const r = await DocumentPicker.getDocumentAsync({
-    type: ['text/plain', 'text/markdown', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '*/*'],
+    // only PDF, Word and text files can be picked (some phones label .md / .txt as "octet-stream")
+    type: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/*', 'application/octet-stream'],
     copyToCacheDirectory: true,
     multiple: false,
   });
