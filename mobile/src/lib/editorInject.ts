@@ -37,6 +37,8 @@ export const EDITOR_INJECT = `
     'html.ds-ed-full #dsel-dock .dsel-right > *{flex:0 0 auto !important}' +
     /* no "Edit screen" switch in the app (the app has its own view / edit pages) */
     '.dsel-edscr{display:none !important}' +
+    /* AI Document editor: the app's header has the back arrow; no keyboard-shortcut strip on a phone */
+    'html.ds-doc-ed .dd-ed .dd-top .bk, html.ds-doc-ed #dsel-keys{display:none !important}' +
     /* keep the editor's bottom rows above the phone's navigation bar */
     'html.ds-ed-full #dsp-editor-fullscreen{padding-bottom:env(safe-area-inset-bottom,0px) !important}' +
     /* slide strip: copy / delete / hide icons in their own row above each picture, not on it */
@@ -144,6 +146,26 @@ export const EDITOR_INJECT = `
   setInterval(check, 600);
   // the phone's Back button while the editor is open: edit page -> view page -> leave
   window.__dsEdBack = function(){ if (full) view(); else post({ t:'leave' }); };
+
+  /* ---------- AI Document editor: always show whole pages (fit to the phone's width) ---------- */
+  var docOpen = false, docFitT = 0;
+  function docFit(){
+    var b = document.querySelector('.dd-ed .dd-pill button[title="Fit width"]');
+    if (b) b.click();
+  }
+  function docFitSoon(){ clearTimeout(docFitT); docFitT = setTimeout(docFit, 250); }
+  setInterval(function(){
+    var ed = document.querySelector('.dd-ed');
+    var pages = ed && ed.querySelector('#dde-doc .dsd-doc');
+    if (pages && !docOpen) {
+      docOpen = true; doc.classList.add('ds-doc-ed');
+      deselect();
+      // the pages are drawn in steps: fit a few times while they settle
+      [300, 1200, 2500].forEach(function(ms){ setTimeout(docFit, ms); });
+    } else if (!pages && docOpen) { docOpen = false; doc.classList.remove('ds-doc-ed'); }
+  }, 500);
+  window.addEventListener('resize', function(){ if (docOpen) docFitSoon(); });
+  window.addEventListener('orientationchange', function(){ if (docOpen) setTimeout(docFit, 400); });
 
   /* ---------- Slide animations panel ---------- */
   function vis(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
