@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.3
+ * Version:     1.2.4
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -471,3 +471,25 @@ add_action( 'template_redirect', function () {
 		return $html;
 	} );
 }, 0 );
+
+/* Never cache anything the app asks for. The app sends no website cookies, so the page cache would
+   otherwise treat it as an anonymous visitor: stale answers (login options), or worse, one user's
+   data shown to another. */
+function dsapp_is_app_request() {
+	$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+	return ! empty( $_SERVER['HTTP_X_DS_APP_TOKEN'] ) || strpos( $uri, '/wp-json/ds-app/' ) !== false
+		|| ( isset( $_GET['rest_route'] ) && strpos( (string) $_GET['rest_route'], '/ds-app/' ) === 0 );
+}
+add_action( 'init', function () {
+	if ( ! dsapp_is_app_request() ) return;
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
+	do_action( 'litespeed_control_set_nocache', 'designstager app' );
+	if ( ! headers_sent() ) header( 'X-LiteSpeed-Cache-Control: no-cache' );
+}, 0 );
+add_filter( 'rest_post_dispatch', function ( $res ) {
+	if ( dsapp_is_app_request() && $res instanceof WP_REST_Response ) {
+		$res->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private' );
+		$res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+	}
+	return $res;
+}, 99 );
