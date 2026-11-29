@@ -9,6 +9,7 @@ import { DOC_TYPES } from '../../lib/docTypes';
 import { docFinish, docSection, docStart, saveDoc } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { C } from '../../lib/theme';
+import { withTabs } from '../../components/BottomTabs';
 
 const uid = () => 'b' + Math.random().toString(36).slice(2, 9);
 const withIds = (blocks: any[]) => (blocks || []).map((b) => (b && !b.id ? { ...b, id: uid() } : b));
@@ -16,7 +17,7 @@ const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', mon
 const TOC_TYPES = ['report', 'ebook', 'business_plan', 'whitepaper', 'research'];
 const STEPS = ['Planning the document', 'Writing the content', 'Saving your document'];
 
-export default function Generate() {
+function Generate() {
   const p = useLocalSearchParams<{ type: string; mode: string; text: string; dir: string; pages: string; lang: string; tone: string; useAi?: string }>();
   const t = DOC_TYPES.find((x) => x.id === p.type) || DOC_TYPES[0];
   const { me, refresh } = useAuth();
@@ -193,3 +194,5 @@ export default function Generate() {
     </ScrollView>
   );
 }
+
+export default withTabs(Generate, '/create');

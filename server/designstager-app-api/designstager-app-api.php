@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.4
+ * Version:     1.2.5
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -325,6 +325,7 @@ add_action( 'rest_api_init', function () {
 					'pro'        => has_term( 'pro', 'dlm_download_tag', $p->ID ),
 					'categories' => is_wp_error( $cats ) ? array() : array_map( 'html_entity_decode', $cats ),
 					'date'       => get_the_date( 'c', $p ),
+					'audio'      => dsapp_audio_preview( $p->ID ),
 				);
 			}
 			return array(
@@ -493,3 +494,18 @@ add_filter( 'rest_post_dispatch', function ( $res ) {
 	}
 	return $res;
 }, 99 );
+
+/** Audio items: the track's own file address, used for listening (same as the website's audio player). */
+function dsapp_audio_preview( $id ) {
+	if ( ! function_exists( 'download_monitor' ) || ! method_exists( download_monitor(), 'service' ) ) return '';
+	try {
+		$o = download_monitor()->service( 'download_repository' )->retrieve_single( $id );
+		$v = $o ? $o->get_version() : null;
+		if ( ! $v ) return '';
+		$fp  = $v->get_filename() ?: $v->get_url();
+		$ext = strtolower( pathinfo( (string) wp_parse_url( $fp, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+		return in_array( $ext, array( 'mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac' ), true ) ? (string) $v->get_url() : '';
+	} catch ( \Throwable $e ) {
+		return '';
+	}
+}

@@ -13,12 +13,13 @@ import { pickDocumentFile } from '../../lib/readFile';
 import PdfReader from '../../components/PdfReader';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { withTabs } from '../../components/BottomTabs';
 
 const LANGS = ['English', 'Hindi', 'Kannada', 'Tamil', 'Telugu', 'Marathi', 'Bengali', 'Gujarati', 'Malayalam', 'Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Arabic', 'Japanese', 'Chinese'];
 const TONES = ['Professional', 'Friendly', 'Persuasive', 'Academic', 'Simple and clear', 'Formal', 'Inspiring'];
 const MAX_PAGES = 20;
 
-export default function NewDoc() {
+function NewDoc() {
   const { type } = useLocalSearchParams<{ type: string }>();
   const t = useMemo(() => DOC_TYPES.find((x) => x.id === type) || DOC_TYPES[0], [type]);
   const nav = useNavigation();
@@ -325,3 +326,5 @@ function Tool({ icon, label, onPress, busy }: { icon: any; label: string; onPres
     </Pressable>
   );
 }
+
+export default withTabs(NewDoc, '/create');

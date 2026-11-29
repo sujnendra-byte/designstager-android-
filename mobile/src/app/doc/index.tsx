@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { T } from '../../components/ui';
 import { DOC_TYPES, DocType } from '../../lib/docTypes';
 import { C, F, R, shadow } from '../../lib/theme';
+import { withTabs } from '../../components/BottomTabs';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const GROUP: Record<string, { icon: IconName; soft: keyof typeof C.soft; tint: string }> = {
@@ -28,7 +29,7 @@ const ICON: Record<string, IconName> = {
   company_profile: 'business-outline', project_timeline: 'git-commit-outline',
 };
 
-export default function DocTypes() {
+function DocTypes() {
   const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
   const groups = useMemo(() => {
@@ -103,3 +104,5 @@ export default function DocTypes() {
     </ScrollView>
   );
 }
+
+export default withTabs(DocTypes, '/create');

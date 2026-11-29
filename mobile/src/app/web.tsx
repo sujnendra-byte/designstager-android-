@@ -1,243 +1,27 @@
-// A designstager.com page inside the app, already logged in.
-// Used by the AI tools until each one gets its own native screen.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Platform, View } from 'react-native';
-import { WebView as RNWebView, WebViewMessageEvent } from 'react-native-webview';
-
-// The library's type definitions don't match this React version yet; the component itself works.
-const WebView = RNWebView as unknown as React.ComponentType<any>;
+// A designstager.com tool page inside the app, with the app's bottom bar always visible.
+import React, { useLayoutEffect } from 'react';
+import { View } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EDITOR_INJECT } from '../lib/editorInject';
-import { T } from '../components/ui';
-import { SITE, webUrl } from '../lib/api';
-import { downloadAndShare, saveBase64AndShare } from '../lib/download';
+import SiteWeb from '../components/SiteWeb';
+import BottomTabs from '../components/BottomTabs';
 import { C } from '../lib/theme';
-
-// Runs inside the page: hides the website header/footer and the site-owner assistant,
-// and hands downloads (PPTX, DOCX, images) to the app.
-const INJECT = `
-(function(){
-  if (window.__dsAppWeb) return; window.__dsAppWeb = true;
-  // the page follows the app's Light / Dark setting
-  var mode = '__MODE__';
-  try { localStorage.setItem('ds-theme', mode); } catch (e) {}
-  if (mode === 'light') document.documentElement.classList.remove('ds-dark', 'mode-dark');
-  var css = 'html body #masthead, html body .site-header, html body .elementor-location-header,' +
-    'html body .elementor-location-footer, html body footer.site-footer, html body #colophon,' +
-    /* the website's own tool buttons and the credits / + Buy row: the app has its own */
-    'html body .dst-bar, html body .dst-bar + div,' +
-    '[class*="kodee"], [id*="kodee"], [id*="hostinger" i], [class*="hostinger" i], [class*="hts-chatbot"], iframe[src*="hostinger"]{display:none !important}' +
-    'html body{display:block !important}' +
-    'html body .skip-link, html body a[href="#content"].screen-reader-text, html body .ast-skip-link{display:none !important}' +
-    /* Android enlarges small text on its own ("font boosting"), which made slide previews overlap */
-    'html, body, body *{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important}';
-  function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
-  addCss(); document.addEventListener('DOMContentLoaded', addCss);
-  // Hostinger's site assistant ("Agent" / Kodee) is for the site owner, never for app users.
-  // Find it by what it says, not by its name, so a rename doesn't bring it back.
-  var HOST = /hostinger agent|log in with hostinger|chat with hostinger|kodee/i;
-  function topLayer(el){
-    var top = null, p = el;
-    while (p && p !== document.body && p !== document.documentElement) {
-      var cs = getComputedStyle(p);
-      if (cs.position === 'fixed' || cs.position === 'sticky' || +cs.zIndex > 1000) top = p;
-      p = p.parentElement || (p.getRootNode && p.getRootNode().host) || null;
-    }
-    return top || el;
-  }
-  function hide(el){ if (el && el.style) { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-ds-hidden', '1'); } }
-  function killHost(){
-    if (!document.body) return;
-    var fr = document.querySelectorAll('iframe');
-    for (var i = 0; i < fr.length; i++) { if (/hostinger|kodee/i.test(fr[i].src || '') || /hostinger|kodee|agent/i.test((fr[i].id || '') + ' ' + (fr[i].className || ''))) hide(topLayer(fr[i])); }
-    var all = document.body.querySelectorAll('*');
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j];
-      if (e.getAttribute('data-ds-hidden')) continue;
-      var tag = e.tagName.toLowerCase();
-      if (/hostinger|kodee/.test(tag) || /hostinger|kodee/i.test((e.id || '') + ' ' + (typeof e.className === 'string' ? e.className : ''))) { hide(e); continue; }
-      if (e.shadowRoot && HOST.test(e.shadowRoot.textContent || '')) { hide(topLayer(e)); continue; }
-      if (!e.children.length && HOST.test(e.textContent || '')) hide(topLayer(e));
-    }
-    // Panels whose words can't be read (inside a frame or a closed widget): look at what covers the
-    // middle of the screen. If it is not part of designstager.com, hide it.
-    var pts = [[0.5, 0.5], [0.5, 0.3], [0.5, 0.7]];
-    for (var k = 0; k < pts.length; k++) {
-      var c = document.elementFromPoint(innerWidth * pts[k][0], innerHeight * pts[k][1]);
-      if (!c || c === document.body || c === document.documentElement) continue;
-      var top = topLayer(c);
-      if (top === c && getComputedStyle(c).position !== 'fixed') continue;   // nothing floating there
-      if (ours(top) || ours(c)) continue;
-      var t = top.tagName.toLowerCase();
-      var foreign = (c.tagName === 'IFRAME' && !/designstager\\.com|youtube|vimeo|google/i.test(c.src || '')) ||
-        (t.indexOf('-') > 0 && !/^ds/.test(t)) || (c.tagName.indexOf('-') > 0 && !/^ds/i.test(c.tagName)) ||
-        (c.shadowRoot === null && c.tagName.indexOf('-') > 0);
-      if (foreign) { hide(top); post({ t:'diag', msg:'hid ' + t + (top.id ? '#' + top.id : '') + ' / ' + c.tagName.toLowerCase() + ' ' + String(c.src || c.className || '').slice(0, 60) }); }
-    }
-  }
-  function ours(el){
-    for (var p = el; p && p !== document.body; p = p.parentElement) {
-      var n = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
-      if (/(^|\\s|-)(ds|dsp|dsan|dssp|dsel|dsds|dsx|vp|ds-ed|ds-an|dst|elementor|suji)[-_a-z0-9]*/.test(n) || /^ds/.test(p.id || '')) return true;
-    }
-    return false;
-  }
-  setInterval(killHost, 700);
-  document.addEventListener('DOMContentLoaded', killHost);
-  setInterval(function(){
-    document.documentElement.classList.remove('kodee-sidebar-active');
-    if (document.body) document.body.classList.remove('kodee-sidebar-active');
-  }, 800);
-  function post(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
-  function name(a, href){
-    var n = (a && a.getAttribute && a.getAttribute('download')) || '';
-    if (!n && href && !/^(blob|data):/.test(href)) n = decodeURIComponent(href.split('?')[0].split('/').pop() || '');
-    return n || ('designstager-' + Date.now());
-  }
-  function sendBlob(b, n){
-    post({ t:'toast', msg:'Preparing download…' });
-    var r = new FileReader();
-    r.onload = function(){ var s = String(r.result); post({ t:'file', name:n, mime:b.type||'application/octet-stream', data:s.slice(s.indexOf(',')+1) }); };
-    r.readAsDataURL(b);
-  }
-  function handle(href, n){
-    if (/^blob:/.test(href)) { fetch(href).then(function(x){return x.blob();}).then(function(b){ sendBlob(b, n); }); return true; }
-    if (/^data:/.test(href)) { var m = href.match(/^data:([^;,]*)(;base64)?,(.*)$/); if(!m) return false;
-      post({ t:'file', name:n, mime:m[1]||'application/octet-stream', data: m[2] ? m[3] : btoa(unescape(decodeURIComponent(m[3]))) }); return true; }
-    if (/^https?:/.test(href)) { post({ t:'url', url:href, name:n }); return true; }
-    return false;
-  }
-  function wants(a){ return a && a.href && (/^(blob|data):/.test(a.href) || a.hasAttribute('download')); }
-  var oc = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function(){ if (wants(this) && handle(this.href, name(this, this.href))) return; return oc.apply(this, arguments); };
-  document.addEventListener('click', function(e){
-    var a = e.target && e.target.closest ? e.target.closest('a') : null;
-    if (wants(a) && handle(a.href, name(a, a.href))) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-  var oo = window.open;
-  window.open = function(u){ if (typeof u === 'string' && /^blob:/.test(u)) { handle(u, name(null, u)); return null; } return oo.apply(window, arguments); };
-})(); true;`;
 
 export default function Web() {
   const { path, title } = useLocalSearchParams<{ path: string; title?: string }>();
   const nav = useNavigation();
-  const ref = useRef<any>(null);
-  const [src, setSrc] = useState<string | null>(null);
-  const [canBack, setCanBack] = useState(false);
-  const [editor, setEditor] = useState(false);
-  const [note, setNote] = useState('');
-  const inject = INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode);
-  const insets = useSafeAreaInsets();
 
   useLayoutEffect(() => {
     nav.setOptions({ title: title || '' });
   }, [nav, title]);
 
-  useEffect(() => {
-    webUrl(path || '/').then(setSrc);
-  }, [path]);
-
-  // Android back button goes back inside the page first.
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (editor) {
-        ref.current?.injectJavaScript('window.__dsEdBack && window.__dsEdBack(); true;');
-        return true;
-      }
-      if (canBack) {
-        ref.current?.goBack();
-        return true;
-      }
-      return false;
-    });
-    return () => sub.remove();
-  }, [canBack, editor]);
-
-  function flash(m: string) {
-    setNote(m);
-    setTimeout(() => setNote(''), 2600);
-  }
-
-  async function onMessage(e: WebViewMessageEvent) {
-    let m: any;
-    try {
-      m = JSON.parse(e.nativeEvent.data);
-    } catch {
-      return;
-    }
-    try {
-      if (m.t === 'editor') {
-        // the slide editor has its own top bar: hide the app's header while it is open
-        setEditor(!!m.on);
-        nav.setOptions({ headerShown: !m.on });
-      } else if (m.t === 'leave') router.back();
-      else if (m.t === 'toast') flash(m.msg);
-      else if (m.t === 'diag') console.log('[ds-web]', m.msg);
-      else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
-      else if (m.t === 'url') {
-        flash(`Downloading ${m.name}…`);
-        await downloadAndShare(m.url, m.name);
-      }
-    } catch {
-      flash('Download failed. Please try again.');
-    }
-  }
-
-  if (!src) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
-        <ActivityIndicator color={C.orange} />
-      </View>
-    );
-  }
-
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: editor ? insets.top : 0 }}>
-      <WebView
-        textZoom={100}
-        minimumFontSize={1}
-        ref={ref}
-        source={{ uri: src }}
-        applicationNameForUserAgent="DesignStagerApp/2.0"
-        injectedJavaScriptBeforeContentLoaded={inject}
-        injectedJavaScript={inject}
-        onMessage={onMessage}
-        sharedCookiesEnabled
-        thirdPartyCookiesEnabled
-        javaScriptEnabled
-        domStorageEnabled
-        allowsBackForwardNavigationGestures
-        setSupportMultipleWindows={false}
-        startInLoadingState
-        renderLoading={() => (
-          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card }}>
-            <ActivityIndicator color={C.orange} />
-          </View>
-        )}
-        onNavigationStateChange={(s: any) => setCanBack(s.canGoBack)}
-        onShouldStartLoadWithRequest={(r: any) => {
-          // No buying inside the app: pricing and checkout pages don't open here.
-          if (/\/(pricing|checkout|cart)(\/|\?|$)|razorpay\.com/i.test(r.url) && r.isTopFrame !== false) {
-            flash('Plans and purchases are not available in the app.');
-            return false;
-          }
-          // Pages on designstager.com stay in the app; anything else opens in the phone's browser.
-          if (r.url.startsWith(SITE) || r.url.startsWith('about:') || r.url.startsWith('blob:') || r.url.startsWith('data:')) return true;
-          if (/^https?:\/\/([a-z0-9-]+\.)*designstager\.com/i.test(r.url)) return true;
-          if (r.isTopFrame === false) return true;
-          Linking.openURL(r.url).catch(() => null);
-          return false;
-        }}
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <SiteWeb
+        path={path || '/'}
+        onEditor={(on) => nav.setOptions({ headerShown: !on })}
+        onLeave={() => router.back()}
       />
-      {note ? (
-        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 30, backgroundColor: C.navy, borderRadius: 12, padding: 12 }}>
-          <T w="medium" size={13} color="#fff" style={{ textAlign: 'center' }}>
-            {note}
-          </T>
-        </View>
-      ) : null}
+      <BottomTabs active="/create" />
     </View>
   );
 }

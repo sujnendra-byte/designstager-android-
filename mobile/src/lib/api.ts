@@ -120,7 +120,7 @@ export const getLoginOptions = () =>
 export const logout = () => api('ds-app/v1/logout', { body: {} }).catch(() => null);
 export const getMe = () => api<Me>('ds-app/v1/me');
 
-export type MarketItem = { id: number; title: string; thumb: string; pro: boolean; categories: string[]; date: string };
+export type MarketItem = { id: number; title: string; thumb: string; pro: boolean; categories: string[]; date: string; audio?: string };
 export type MarketCat = { id: number; slug: string; name: string; parent: number; count: number };
 export const getMarket = (q: { page?: number; search?: string; category?: string; tier?: string }) =>
   api<{ items: MarketItem[]; page: number; pages: number; total: number }>('ds-app/v1/market', {

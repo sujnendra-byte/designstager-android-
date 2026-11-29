@@ -8,8 +8,9 @@ import { MarketItem, marketDownload } from '../lib/api';
 import { downloadAndShare } from '../lib/download';
 import { useAuth } from '../lib/auth';
 import { C } from '../lib/theme';
+import { withTabs } from '../components/BottomTabs';
 
-export default function MarketItemScreen() {
+function MarketItemScreen() {
   const { item: raw } = useLocalSearchParams<{ item: string }>();
   const item: MarketItem | null = raw ? JSON.parse(raw) : null;
   const { me, refresh } = useAuth();
@@ -85,3 +86,5 @@ export default function MarketItemScreen() {
     </ScrollView>
   );
 }
+
+export default withTabs(MarketItemScreen, '/market');
