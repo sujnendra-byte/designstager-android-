@@ -37,6 +37,8 @@ export const EDITOR_INJECT = `
     'html.ds-ed-full #dsel-dock .dsel-right > *{flex:0 0 auto !important}' +
     /* no "Edit screen" switch in the app (the app has its own view / edit pages) */
     '.dsel-edscr{display:none !important}' +
+    /* keep the editor's bottom rows above the phone's navigation bar */
+    'html.ds-ed-full #dsp-editor-fullscreen{padding-bottom:env(safe-area-inset-bottom,0px) !important}' +
     /* slide strip: copy / delete / hide icons in their own row above each picture, not on it */
     'html.ds-ed-full #dsp-ppt-panel-left{height:auto !important;min-height:0 !important;max-height:none !important;flex:0 0 auto !important}' +
     'html.ds-ed-full #dsp-ppt-thumbs{height:auto !important;max-height:none !important;align-items:flex-end !important}' +
@@ -115,8 +117,23 @@ export const EDITOR_INJECT = `
     ed.style.setProperty('bottom', 'auto', 'important');
   }
   window.addEventListener('resize', function(){ setTimeout(fitEd, 50); });
+  // View page: the editor picks objects by screen position, so a clear cover sits over the slide and takes the taps
+  function shield(){
+    var sh = document.getElementById('ds-view-shield');
+    var sl = document.getElementById('dsp-ppt-main-slide');
+    if (!on || full || !sl || !doc.classList.contains('ds-ed-view')) { if (sh) sh.style.display = 'none'; return; }
+    if (!sh) { sh = document.createElement('div'); sh.id = 'ds-view-shield'; document.body.appendChild(sh); }
+    var r = sl.getBoundingClientRect();
+    // another panel (Animate, Preview, Download…) open on top of the slide: step aside
+    sh.style.display = 'none';
+    var top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    var ed = document.getElementById('dsp-editor-fullscreen');
+    if (!top || !ed || !ed.contains(top) || ed.querySelector('.dsan-ov, [class*="modal"][style*="block"]')) return;
+    sh.style.cssText = 'position:fixed;z-index:100001;background:transparent;display:block;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+  }
+  setInterval(shield, 300);
   function view(){ deselect(); full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); fitEd(); setTimeout(actH, 50); refit(); }
-  function edit(){ full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); fitEd(); refit(); }
+  function edit(){ deselect(); full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); fitEd(); shield(); refit(); }
   function check(){
     var ed = document.querySelector('#dsp-editor-fullscreen.dsp-open');
     if (ed && !on) { on = true; bars(); title(); view(); post({ t:'editor', on:true }); }
