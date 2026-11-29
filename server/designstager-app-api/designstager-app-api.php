@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -112,6 +112,17 @@ add_filter( 'determine_current_user', function ( $uid ) {
 	return $found ? $found : $uid;
 }, 25 );
 
+/* A website cookie without its security code makes WordPress log the request out after the step
+   above. When a valid app token is present, the token decides who the user is. */
+add_filter( 'rest_authentication_errors', function ( $result ) {
+	$token = dsapp_request_token();
+	if ( ! $token ) return $result;
+	$found = dsapp_user_for_token( $token );
+	if ( ! $found ) return $result;
+	wp_set_current_user( $found );
+	return true;
+}, 200 );
+
 /** Small per-IP limiter for login attempts and codes. */
 function dsapp_rate_ok( $bucket, $max, $window ) {
 	$ip  = $_SERVER['REMOTE_ADDR'] ?? '0';
@@ -144,7 +155,8 @@ add_action( 'rest_api_init', function () {
 		'methods'             => 'POST',
 		'permission_callback' => '__return_true',      // public on purpose: it is the login form
 		'callback'            => function ( WP_REST_Request $r ) {
-			if ( ! dsapp_rate_ok( 'login', 10, 15 * MINUTE_IN_SECONDS ) ) {
+			$rl_key = 'dsapp_rl_loginfail_' . md5( $_SERVER['REMOTE_ADDR'] ?? '0' );
+			if ( (int) get_transient( $rl_key ) >= 10 ) {   // only wrong passwords count
 				return new WP_REST_Response( array( 'ok' => false, 'error' => 'Too many tries. Please wait 15 minutes.' ), 429 );
 			}
 			$login = sanitize_text_field( (string) $r->get_param( 'username' ) );
@@ -158,6 +170,7 @@ add_action( 'rest_api_init', function () {
 			}
 			$user = wp_authenticate( $login, $pass );
 			if ( is_wp_error( $user ) ) {
+				set_transient( $rl_key, (int) get_transient( $rl_key ) + 1, 15 * MINUTE_IN_SECONDS );
 				return new WP_REST_Response( array( 'ok' => false, 'error' => 'Wrong email or password.' ), 401 );
 			}
 			$token = dsapp_issue_token( $user->ID, (string) $r->get_param( 'device' ) );
@@ -427,16 +440,21 @@ function dsapp_is_app_view() {
 /* Hostinger's site-owner assistant ("Kodee / Agent") is not for app users: on a phone its sidebar covers or
    hides the whole page. Don't load it inside the app (the website is not affected). */
 add_filter( 'script_loader_tag', function ( $tag, $handle, $src ) {
-	return ( dsapp_is_app_view() && strpos( (string) $src, '/plugins/hostinger-ai-assistant/' ) !== false ) ? '' : $tag;
+	return ( dsapp_is_app_view() && dsapp_is_host_asset( $src ) ) ? '' : $tag;
 }, 99, 3 );
 add_filter( 'style_loader_tag', function ( $tag, $handle, $href ) {
-	return ( dsapp_is_app_view() && strpos( (string) $href, '/plugins/hostinger-ai-assistant/' ) !== false ) ? '' : $tag;
+	return ( dsapp_is_app_view() && dsapp_is_host_asset( $href ) ) ? '' : $tag;
 }, 99, 3 );
 add_action( 'wp_print_scripts', function () {
 	if ( ! dsapp_is_app_view() ) return;
 	global $wp_scripts;
 	if ( empty( $wp_scripts->registered ) ) return;
 	foreach ( $wp_scripts->registered as $h => $s ) {
-		if ( ! empty( $s->src ) && strpos( (string) $s->src, '/plugins/hostinger-ai-assistant/' ) !== false ) wp_dequeue_script( $h );
+		if ( ! empty( $s->src ) && dsapp_is_host_asset( $s->src ) ) wp_dequeue_script( $h );
 	}
 }, 99 );
+
+/** Hostinger's site assistant / agent files (any of its plugins or its own servers). Hidden in the app only. */
+function dsapp_is_host_asset( $url ) {
+	return (bool) preg_match( '#/plugins/hostinger[^/]*/|//[^/]*hostinger[^/]*/|kodee|hostinger-agent|hts-chatbot#i', (string) $url );
+}

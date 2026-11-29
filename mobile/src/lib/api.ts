@@ -51,6 +51,9 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
       method: opts.method || (opts.body !== undefined ? 'POST' : 'GET'),
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      // never send the website pages' login cookie: WordPress treats a cookie without its
+      // security code as "logged out", which used to sign the app out
+      credentials: 'omit',
     });
   } catch {
     throw new ApiError('No internet connection. Please try again.', 0, null);
@@ -62,14 +65,31 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     /* not JSON */
   }
   if (res.status === 401 && token && !/ds-app\/v1\/(login|exchange)/.test(path)) {
-    await saveToken(null);
-    onSignedOut?.();
+    // one feature saying "not allowed" is not proof the login is gone: ask the server once
+    if (!(await tokenStillValid())) {
+      await saveToken(null);
+      onSignedOut?.();
+    }
   }
   if (!res.ok || (data && data.ok === false) || (data && data.success === false)) {
     const msg = (data && (data.error || data.message)) || `Something went wrong (${res.status}).`;
     throw new ApiError(String(msg), res.status, data);
   }
   return data as T;
+}
+
+let checking: Promise<boolean> | null = null;
+function tokenStillValid(): Promise<boolean> {
+  if (checking) return checking;
+  const t = token;
+  checking = fetch(`${SITE}/wp-json/ds-app/v1/me`, {
+    headers: { Accept: 'application/json', ...(t ? { 'X-DS-App-Token': t } : {}) },
+    credentials: 'omit',
+  })
+    .then((r) => r.status !== 401)
+    .catch(() => true) // no internet: keep the login
+    .finally(() => setTimeout(() => (checking = null), 3000));
+  return checking;
 }
 
 /* ---------- typed calls ---------- */

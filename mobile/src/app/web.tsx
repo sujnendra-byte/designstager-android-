@@ -27,12 +27,41 @@ const INJECT = `
     'html body .elementor-location-footer, html body footer.site-footer, html body #colophon,' +
     /* the website's own tool buttons and the credits / + Buy row: the app has its own */
     'html body .dst-bar, html body .dst-bar + div,' +
-    '[class*="kodee"], [id*="kodee"], [id*="hostinger-chatbot"], [class*="hostinger-chatbot"], [class*="hts-chatbot"]{display:none !important}' +
+    '[class*="kodee"], [id*="kodee"], [id*="hostinger" i], [class*="hostinger" i], [class*="hts-chatbot"], iframe[src*="hostinger"]{display:none !important}' +
     'html body{display:block !important}' +
     /* Android enlarges small text on its own ("font boosting"), which made slide previews overlap */
     'html, body, body *{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important}';
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
+  // Hostinger's site assistant ("Agent" / Kodee) is for the site owner, never for app users.
+  // Find it by what it says, not by its name, so a rename doesn't bring it back.
+  var HOST = /hostinger agent|log in with hostinger|chat with hostinger|kodee/i;
+  function topLayer(el){
+    var top = null, p = el;
+    while (p && p !== document.body && p !== document.documentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.position === 'fixed' || cs.position === 'sticky' || +cs.zIndex > 1000) top = p;
+      p = p.parentElement || (p.getRootNode && p.getRootNode().host) || null;
+    }
+    return top || el;
+  }
+  function hide(el){ if (el && el.style) { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-ds-hidden', '1'); } }
+  function killHost(){
+    if (!document.body) return;
+    var fr = document.querySelectorAll('iframe');
+    for (var i = 0; i < fr.length; i++) { if (/hostinger|kodee/i.test(fr[i].src || '') || /hostinger|kodee|agent/i.test((fr[i].id || '') + ' ' + (fr[i].className || ''))) hide(topLayer(fr[i])); }
+    var all = document.body.querySelectorAll('*');
+    for (var j = 0; j < all.length; j++) {
+      var e = all[j];
+      if (e.getAttribute('data-ds-hidden')) continue;
+      var tag = e.tagName.toLowerCase();
+      if (/hostinger|kodee/.test(tag) || /hostinger|kodee/i.test((e.id || '') + ' ' + (typeof e.className === 'string' ? e.className : ''))) { hide(e); continue; }
+      if (e.shadowRoot && HOST.test(e.shadowRoot.textContent || '')) { hide(topLayer(e)); continue; }
+      if (!e.children.length && HOST.test(e.textContent || '')) hide(topLayer(e));
+    }
+  }
+  setInterval(killHost, 700);
+  document.addEventListener('DOMContentLoaded', killHost);
   setInterval(function(){
     document.documentElement.classList.remove('kodee-sidebar-active');
     if (document.body) document.body.classList.remove('kodee-sidebar-active');
