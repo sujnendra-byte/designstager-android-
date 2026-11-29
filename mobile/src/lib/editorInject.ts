@@ -27,6 +27,9 @@ export const EDITOR_INJECT = `
     'html.ds-ed-view #dsp-ppt-panel-right{flex:1 1 auto !important;min-height:0 !important;display:flex !important;flex-direction:column !important}' +
     'html.ds-ed-view #dsp-ppt-canvas-area{flex:1 1 auto !important;min-height:0 !important;height:auto !important}' +
     'html.ds-ed-view #dsp-vp-panel{bottom:var(--ds-act-h,86px) !important}' +
+    /* view page is look-only: the slide can't be tapped, nothing gets selected, no shape toolbar */
+    'html.ds-ed-view #dsp-ppt-slide-outer, html.ds-ed-view #dsp-ppt-slide-outer *{pointer-events:none !important}' +
+    'html.ds-ed-view #dsel-bar, html.ds-ed-view #dsel-ov, html.ds-ed-view .dsel-imgbtn{display:none !important}' +
     /* EDIT: selected slide + editing buttons + slide selection; no layouts / themes / designs */
     'html.ds-ed-full #dsp-vp-panel, html.ds-ed-full #dsp-ed-theme-trigger, html.ds-ed-full #ds-tpl-pick-btn{display:none !important}' +
     'html.ds-ed-full #dsp-editor-fullscreen{padding-top:56px !important;box-sizing:border-box !important;bottom:0 !important;height:100% !important}' +
@@ -94,7 +97,8 @@ export const EDITOR_INJECT = `
     document.body.appendChild(top); document.body.appendChild(act);
   }
   function title(){ var t = document.getElementById('dsp-etitle'); var el = document.querySelector('#ds-ed-top .t'); if (el) el.textContent = t ? t.textContent.trim() : 'Presentation'; }
-  function view(){ full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); setTimeout(actH, 50); refit(); }
+  function deselect(){ try { document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', code:'Escape', keyCode:27, bubbles:true })); } catch (e) {} }
+  function view(){ deselect(); full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); setTimeout(actH, 50); refit(); }
   function edit(){ full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); refit(); }
   function check(){
     var ed = document.querySelector('#dsp-editor-fullscreen.dsp-open');
