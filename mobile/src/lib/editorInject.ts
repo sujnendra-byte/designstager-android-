@@ -69,7 +69,7 @@ export const EDITOR_INJECT = `
     '#ds-an-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
     'html.ds-an-open #ds-an-act{display:flex}' +
     'html.ds-an-open #ds-ed-act{display:none !important}' +
-    '.ds-an-pad{padding-bottom:96px !important}';
+    'html.ds-an-open .dsan-ov.dsan-open .dsan-box{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px) !important;box-sizing:border-box !important}';
   var st = document.createElement('style'); st.textContent = css; (document.head || doc).appendChild(st);
 
   var IC = {
@@ -128,7 +128,7 @@ export const EDITOR_INJECT = `
     sh.style.display = 'none';
     var top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     var ed = document.getElementById('dsp-editor-fullscreen');
-    if (!top || !ed || !ed.contains(top) || ed.querySelector('.dsan-ov, [class*="modal"][style*="block"]')) return;
+    if (!top || !ed || !ed.contains(top) || document.querySelector('.dsan-ov.dsan-open')) return;
     sh.style.cssText = 'position:fixed;z-index:100001;background:transparent;display:block;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
   }
   setInterval(shield, 300);
@@ -152,17 +152,7 @@ export const EDITOR_INJECT = `
     for (var i = 0; i < els.length; i++) { var t = (els[i].textContent || '').replace(/\\s+/g, ' ').trim(); if (vis(els[i]) && re.test(t)) return els[i]; }
     return null;
   }
-  function anPanel(){
-    var hs = document.querySelectorAll('h1,h2,h3,h4,div,span,strong');
-    for (var i = 0; i < hs.length; i++) {
-      var h = hs[i];
-      if (h.children.length || !/^slide animations$/i.test((h.textContent || '').trim()) || !vis(h)) continue;
-      var p = h;
-      while (p && p !== document.body) { var cs = getComputedStyle(p); if (cs.position === 'fixed' || /auto|scroll/.test(cs.overflowY)) return p; p = p.parentElement; }
-      return h.parentElement;
-    }
-    return null;
-  }
+  function anPanel(){ return document.querySelector('.dsan-ov.dsan-open'); }
   var anOpen = false, anEl = null;
   function anBar(){
     if (document.getElementById('ds-an-act')) return;
@@ -170,30 +160,25 @@ export const EDITOR_INJECT = `
     a.innerHTML =
       '<button data-a="pptx"><svg viewBox="0 0 24 24">' + IC.dl + '</svg>Download PPTX</button>' +
       '<button data-a="video" class="p"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Download video</button>';
+    // the real download buttons live in the panel's "All 50 styles" tab: #dsan-dl (.pptx) and #dsan-dlv (.mp4)
+    function viaAll(id, label){
+      var p = anPanel() || document;
+      var go = function(){ var b = document.getElementById(id); if (b && vis(b)) { b.click(); return true; } return false; };
+      if (go()) return;
+      var tab = byText(p, /all \d+ styles/i); if (tab) tab.click();
+      post({ t:'toast', msg:'Preparing ' + label + '…' });
+      var n = 0, t = setInterval(function(){ if (go() || ++n > 40) { clearInterval(t); if (n > 40) post({ t:'toast', msg:'Download is not ready yet. Please try again.' }); } }, 400);
+    }
     a.onclick = function(e){
       var b = e.target.closest('button'); if (!b) return;
-      var p = anPanel() || document;
-      if (b.getAttribute('data-a') === 'pptx') {
-        var sv = byText(p, /^save animations?$/i);
-        if (sv) sv.click();
-        post({ t:'toast', msg:'Preparing PowerPoint…' });
-        setTimeout(function(){ if (!click('#dsp-buildbtn')) post({ t:'toast', msg:'Download is not ready yet' }); }, sv ? 900 : 50);
-      } else {
-        var tab = byText(p, /all \\d+ styles/i);
-        if (tab) tab.click();
-        setTimeout(function(){
-          var p2 = anPanel() || document;
-          var v = byText(p2, /(download|export|make|create|render)[^]{0,20}(video|mp4)|^\\W*(video|mp4)$/i);
-          if (v && !/all \\d+ styles/i.test(v.textContent)) { v.scrollIntoView({ block:'center' }); v.click(); }
-          else post({ t:'toast', msg:'Choose the video options in this panel' });
-        }, 700);
-      }
+      if (b.getAttribute('data-a') === 'pptx') viaAll('dsan-dl', 'PowerPoint');
+      else viaAll('dsan-dlv', 'video');
     };
     document.body.appendChild(a);
   }
   setInterval(function(){
     var p = anPanel();
-    if (p && !anOpen) { anOpen = true; anEl = p; anBar(); doc.classList.add('ds-an-open'); p.classList.add('ds-an-pad'); }
-    else if (!p && anOpen) { anOpen = false; doc.classList.remove('ds-an-open'); if (anEl) anEl.classList.remove('ds-an-pad'); anEl = null; }
+    if (p && !anOpen) { anOpen = true; anEl = p; anBar(); doc.classList.add('ds-an-open'); }
+    else if (!p && anOpen) { anOpen = false; doc.classList.remove('ds-an-open'); anEl = null; }
   }, 500);
 })(); true;`;
