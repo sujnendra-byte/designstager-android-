@@ -70,7 +70,7 @@ const INJECT = `
       if (top === c && getComputedStyle(c).position !== 'fixed') continue;   // nothing floating there
       if (ours(top) || ours(c)) continue;
       var t = top.tagName.toLowerCase();
-      var foreign = (c.tagName === 'IFRAME' && !/designstager\.com|youtube|vimeo|google/i.test(c.src || '')) ||
+      var foreign = (c.tagName === 'IFRAME' && !/designstager\\.com|youtube|vimeo|google/i.test(c.src || '')) ||
         (t.indexOf('-') > 0 && !/^ds/.test(t)) || (c.tagName.indexOf('-') > 0 && !/^ds/i.test(c.tagName)) ||
         (c.shadowRoot === null && c.tagName.indexOf('-') > 0);
       if (foreign) { hide(top); post({ t:'diag', msg:'hid ' + t + (top.id ? '#' + top.id : '') + ' / ' + c.tagName.toLowerCase() + ' ' + String(c.src || c.className || '').slice(0, 60) }); }
@@ -79,7 +79,7 @@ const INJECT = `
   function ours(el){
     for (var p = el; p && p !== document.body; p = p.parentElement) {
       var n = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
-      if (/(^|\s|-)(ds|dsp|dsan|dssp|dsel|dsds|dsx|vp|ds-ed|ds-an|dst|elementor|suji)[-_a-z0-9]*/.test(n) || /^ds/.test(p.id || '')) return true;
+      if (/(^|\\s|-)(ds|dsp|dsan|dssp|dsel|dsds|dsx|vp|ds-ed|ds-an|dst|elementor|suji)[-_a-z0-9]*/.test(n) || /^ds/.test(p.id || '')) return true;
     }
     return false;
   }

@@ -35,6 +35,15 @@ export const EDITOR_INJECT = `
     'html.ds-ed-full #dsp-editor-fullscreen{padding-top:56px !important;box-sizing:border-box !important;bottom:0 !important;height:100% !important}' +
     'html.ds-ed-full #dsel-dock .dsel-right{overflow-x:auto !important;flex-wrap:nowrap !important;scrollbar-width:none}' +
     'html.ds-ed-full #dsel-dock .dsel-right > *{flex:0 0 auto !important}' +
+    /* no "Edit screen" switch in the app (the app has its own view / edit pages) */
+    '.dsel-edscr{display:none !important}' +
+    /* slide strip: copy / delete / hide icons in their own row above each picture, not on it */
+    'html.ds-ed-full #dsp-ppt-panel-left{height:auto !important;min-height:0 !important;max-height:none !important;flex:0 0 auto !important}' +
+    'html.ds-ed-full #dsp-ppt-thumbs{height:auto !important;max-height:none !important;align-items:flex-end !important}' +
+    'html.ds-ed-full #dsp-ppt-thumbs .dsp-thumb-item{padding-top:26px !important;position:relative !important;height:auto !important}' +
+    'html.ds-ed-full #dsp-ppt-thumbs .dsx-tact{top:0 !important;left:0 !important;right:0 !important;bottom:auto !important;justify-content:center !important;gap:4px !important;background:none !important;box-shadow:none !important;opacity:1 !important}' +
+    /* the website page must never show under the editor */
+    'html.ds-ed-view, html.ds-ed-view body, html.ds-ed-full, html.ds-ed-full body{overflow:hidden !important}' +
     /* app bars */
     '#ds-ed-top,#ds-ed-act{font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
     '#ds-ed-top{position:fixed;left:0;right:0;top:0;height:56px;z-index:100002;display:none;align-items:center;gap:6px;background:' + BAR + ' !important;border-bottom:1px solid ' + LINE + ';padding:0 10px 0 4px}' +
@@ -98,13 +107,22 @@ export const EDITOR_INJECT = `
   }
   function title(){ var t = document.getElementById('dsp-etitle'); var el = document.querySelector('#ds-ed-top .t'); if (el) el.textContent = t ? t.textContent.trim() : 'Presentation'; }
   function deselect(){ try { document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', code:'Escape', keyCode:27, bubbles:true })); } catch (e) {} }
-  function view(){ deselect(); full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); setTimeout(actH, 50); refit(); }
-  function edit(){ full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); refit(); }
+  // the site limits the editor's height on phones, which let the page show underneath: fill the screen
+  function fitEd(){
+    var ed = document.getElementById('dsp-editor-fullscreen'); if (!ed || !on) return;
+    ed.style.setProperty('top', '0px', 'important');
+    ed.style.setProperty('height', window.innerHeight + 'px', 'important');
+    ed.style.setProperty('bottom', 'auto', 'important');
+  }
+  window.addEventListener('resize', function(){ setTimeout(fitEd, 50); });
+  function view(){ deselect(); full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); fitEd(); setTimeout(actH, 50); refit(); }
+  function edit(){ full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); fitEd(); refit(); }
   function check(){
     var ed = document.querySelector('#dsp-editor-fullscreen.dsp-open');
     if (ed && !on) { on = true; bars(); title(); view(); post({ t:'editor', on:true }); }
-    else if (!ed && on) { on = false; full = false; doc.classList.remove('ds-ed-view', 'ds-ed-full'); post({ t:'editor', on:false }); }
-    else if (ed) title();
+    else if (!ed && on) { on = false; full = false; doc.classList.remove('ds-ed-view', 'ds-ed-full');
+      var e2 = document.getElementById('dsp-editor-fullscreen'); if (e2) { e2.style.removeProperty('height'); e2.style.removeProperty('top'); e2.style.removeProperty('bottom'); } post({ t:'editor', on:false }); }
+    else if (ed) { title(); fitEd(); }
   }
   setInterval(check, 600);
   // the phone's Back button while the editor is open: edit page -> view page -> leave
@@ -114,7 +132,7 @@ export const EDITOR_INJECT = `
   function vis(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
   function byText(root, re, sel){
     var els = (root || document).querySelectorAll(sel || 'button, a, [role="button"], [role="tab"]');
-    for (var i = 0; i < els.length; i++) { var t = (els[i].textContent || '').replace(/\s+/g, ' ').trim(); if (vis(els[i]) && re.test(t)) return els[i]; }
+    for (var i = 0; i < els.length; i++) { var t = (els[i].textContent || '').replace(/\\s+/g, ' ').trim(); if (vis(els[i]) && re.test(t)) return els[i]; }
     return null;
   }
   function anPanel(){
@@ -144,12 +162,12 @@ export const EDITOR_INJECT = `
         post({ t:'toast', msg:'Preparing PowerPoint…' });
         setTimeout(function(){ if (!click('#dsp-buildbtn')) post({ t:'toast', msg:'Download is not ready yet' }); }, sv ? 900 : 50);
       } else {
-        var tab = byText(p, /all \d+ styles/i);
+        var tab = byText(p, /all \\d+ styles/i);
         if (tab) tab.click();
         setTimeout(function(){
           var p2 = anPanel() || document;
-          var v = byText(p2, /(download|export|make|create|render)[^]{0,20}(video|mp4)|^\W*(video|mp4)$/i);
-          if (v && !/all \d+ styles/i.test(v.textContent)) { v.scrollIntoView({ block:'center' }); v.click(); }
+          var v = byText(p2, /(download|export|make|create|render)[^]{0,20}(video|mp4)|^\\W*(video|mp4)$/i);
+          if (v && !/all \\d+ styles/i.test(v.textContent)) { v.scrollIntoView({ block:'center' }); v.click(); }
           else post({ t:'toast', msg:'Choose the video options in this panel' });
         }, 700);
       }
