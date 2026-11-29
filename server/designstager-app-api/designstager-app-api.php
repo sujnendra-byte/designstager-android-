@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.1
+ * Version:     1.2.2
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -458,3 +458,14 @@ add_action( 'wp_print_scripts', function () {
 function dsapp_is_host_asset( $url ) {
 	return (bool) preg_match( '#/plugins/hostinger[^/]*/|//[^/]*hostinger[^/]*/|kodee|hostinger-agent|hts-chatbot#i', (string) $url );
 }
+
+/* Inside the app, remove Hostinger's assistant / agent from the page before it is sent,
+   including files loaded as script modules (those skip the usual WordPress filters). */
+add_action( 'template_redirect', function () {
+	if ( ! dsapp_is_app_view() || is_admin() || wp_doing_ajax() ) return;
+	ob_start( function ( $html ) {
+		$html = preg_replace( '#<script\b[^>]*\bsrc=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>\s*</script>#i', '', $html );
+		$html = preg_replace( '#<link\b[^>]*\bhref=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>#i', '', $html );
+		return $html;
+	} );
+}, 0 );

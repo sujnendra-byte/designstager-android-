@@ -33,7 +33,7 @@ export default function Home() {
 
   const pad = 18;
   const half = (width - pad * 2 - 12) / 2;
-  const first = (me?.user?.name || '').split(' ')[0];
+  const first = (me?.user?.name || '').split('@')[0].split(/[ ._]/)[0].replace(/^./, (c) => c.toUpperCase());
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
