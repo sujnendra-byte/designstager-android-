@@ -17,7 +17,7 @@ const TOC_TYPES = ['report', 'ebook', 'business_plan', 'whitepaper', 'research']
 const STEPS = ['Planning the document', 'Writing the content', 'Saving your document'];
 
 export default function Generate() {
-  const p = useLocalSearchParams<{ type: string; mode: string; text: string; dir: string; pages: string; lang: string; tone: string }>();
+  const p = useLocalSearchParams<{ type: string; mode: string; text: string; dir: string; pages: string; lang: string; tone: string; useAi?: string }>();
   const t = DOC_TYPES.find((x) => x.id === p.type) || DOC_TYPES[0];
   const { me, refresh } = useAuth();
   const [step, setStep] = useState(0);
@@ -55,6 +55,7 @@ export default function Generate() {
         topic: mode === 'ai' ? p.text : '',
         source_text: mode === 'preserve' ? p.text : '',
         mode,
+        use_ai: p.useAi !== '0',
         pages: Number(p.pages) || 1,
         language: p.lang,
         tone: p.tone,

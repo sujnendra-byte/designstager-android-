@@ -102,6 +102,7 @@ export type Me = {
   plan_label: string;
   plan_status: string;
   plan_end: string | number;
+  use_ai_free?: boolean;
   downloads?: { used_free?: number; limit_free?: number; used_pro?: number; limit_pro?: number } | null;
 };
 

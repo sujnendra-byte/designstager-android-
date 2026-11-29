@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.2
+ * Version:     1.2.3
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -205,6 +205,8 @@ add_action( 'rest_api_init', function () {
 			$plan = function_exists( 'ds_get_user_plan' ) ? ds_get_user_plan( $uid ) : 'free';
 			$plans = function_exists( 'ds_get_plans' ) ? ds_get_plans() : array();
 			$out['credits']    = function_exists( 'ds_get_credits' ) ? (int) ds_get_credits( $uid ) : 0;
+			// "Use AI" on Use My Text is a paid-plan feature (same check as the website's AI Document page)
+			$out['use_ai_free'] = function_exists( 'ds_uai_is_free' ) ? (bool) ds_uai_is_free( $uid ) : false;
 			$out['plan']       = $plan;
 			$out['plan_label'] = $plans[ $plan ]['label'] ?? ucfirst( (string) $plan );
 			$out['plan_status'] = function_exists( 'ds_get_user_plan_status' ) ? ds_get_user_plan_status( $uid ) : '';

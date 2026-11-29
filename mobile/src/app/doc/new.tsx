@@ -1,6 +1,6 @@
 // AI Document — step 2: describe the document, then create it.
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Chip, T } from '../../components/ui';
@@ -8,6 +8,11 @@ import { DOC_TYPES } from '../../lib/docTypes';
 import { docCost } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { C, F, R } from '../../lib/theme';
+import { DOC_SAMPLES } from '../../lib/docSamples';
+import { pickDocumentFile } from '../../lib/readFile';
+import PdfReader from '../../components/PdfReader';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
 const LANGS = ['English', 'Hindi', 'Kannada', 'Tamil', 'Telugu', 'Marathi', 'Bengali', 'Gujarati', 'Malayalam', 'Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Arabic', 'Japanese', 'Chinese'];
 const TONES = ['Professional', 'Friendly', 'Persuasive', 'Academic', 'Simple and clear', 'Formal', 'Inspiring'];
@@ -27,6 +32,62 @@ export default function NewDoc() {
   const [tone, setTone] = useState('Professional');
   const [cost, setCost] = useState<number | null>(null);
   const [err, setErr] = useState('');
+  const [note, setNote] = useState('');
+  const aiLocked = !!me?.use_ai_free;   // free plans: Use My Text places the words without AI (as on the website)
+  const [useAi, setUseAi] = useState(!aiLocked);
+  const [reading, setReading] = useState(false);
+  const [pdf, setPdf] = useState<string | null>(null);
+  const max = mode === 'ai' ? 3000 : 60000;
+  const sample = DOC_SAMPLES[t.id];
+
+  function flash(m: string) {
+    setNote(m);
+    setTimeout(() => setNote(''), 4000);
+  }
+  async function upload() {
+    setErr('');
+    try {
+      const f = await pickDocumentFile();
+      if (!f) return;
+      if (f.pdfBase64) {
+        setReading(true);
+        setPdf(f.pdfBase64);
+        return;
+      }
+      putText(f.text || '', f.name);
+    } catch (e: any) {
+      setErr(e?.message || 'This file could not be read.');
+    }
+  }
+  function putText(v: string, name: string) {
+    const clean = v.replace(/\r/g, '').trim();
+    if (!clean) return setErr('No text was found in this file.');
+    if (mode === 'ai') setMode('preserve');
+    setText(clean.slice(0, 60000));
+    flash(clean.length > 60000 ? `Added the first 60,000 characters of ${name}.` : `Text from ${name} added.`);
+  }
+  function useSample() {
+    if (!sample) return;
+    setText(mode === 'preserve' ? sample.text : sample.prompt);
+    flash(`Sample ${t.name.toLowerCase()} added. Change it to your own words.`);
+  }
+  async function sampleFormat() {
+    if (!sample) return;
+    try {
+      const name = `DesignStager-${t.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-Sample.txt`;
+      const f = new File(Paths.cache, name);
+      f.write(sample.text);
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'text/plain', dialogTitle: name });
+    } catch {
+      setErr('The sample file could not be saved.');
+    }
+  }
+  function toggleAi() {
+    if (aiLocked) return flash('Use AI is part of the paid plans. On your plan, your text is laid out by its headings, lists and line breaks.');
+    const v = !useAi;
+    setUseAi(v);
+    flash(v ? 'Use AI is on: AI arranges your words into the design.' : 'Use AI is off: your text is placed exactly as you typed it.');
+  }
 
   useLayoutEffect(() => {
     nav.setOptions({ title: t.name });
@@ -56,7 +117,7 @@ export default function NewDoc() {
     if (short) return setErr(`You need ${cost} credits for this document. You have ${credits}.`);
     router.replace({
       pathname: '/doc/generate',
-      params: { type: t.id, mode, text: v, dir: dir.trim(), pages: String(pages), lang, tone },
+      params: { type: t.id, mode, text: v, dir: dir.trim(), pages: String(pages), lang, tone, useAi: mode === 'preserve' && useAi && !aiLocked ? '1' : mode === 'ai' ? '1' : '0' },
     });
   }
 
@@ -101,20 +162,57 @@ export default function NewDoc() {
         )}
 
         <T w="medium" size={13} color={C.sub} style={{ marginBottom: 6 }}>
-          {mode === 'ai' ? 'What is your document about?' : 'Paste your text'}
+          {mode === 'ai' ? 'What is your document about?' : useAi && !aiLocked ? 'Paste your text (we keep your words)' : 'Paste your text (no AI — placed exactly as you type it)'}
         </T>
         <TextInput
           value={text}
           onChangeText={setText}
           multiline
-          maxLength={mode === 'ai' ? 3000 : 60000}
-          placeholder={mode === 'ai' ? `E.g. ${example(t.id)}` : 'Paste or type the text to lay out…'}
+          maxLength={max}
+          placeholder={mode === 'ai' ? `E.g. ${example(t.id)}` : 'Paste the text of your document here, or upload a file…'}
           placeholderTextColor={C.sub}
           style={[box, { minHeight: 130 }]}
         />
-        <T size={11.5} color={C.sub} style={{ alignSelf: 'flex-end', marginTop: 4 }}>
-          {text.length} / {mode === 'ai' ? '3,000' : '60,000'}
-        </T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, alignItems: 'center' }}>
+          <Tool icon="attach" label={reading ? 'Reading file…' : 'Upload PDF, Word or text'} onPress={reading ? undefined : upload} busy={reading} />
+          {sample ? <Tool icon="document-text-outline" label="Use Sample" onPress={useSample} /> : null}
+          {mode === 'preserve' && sample ? <Tool icon="download-outline" label="Sample format" onPress={sampleFormat} /> : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          {mode === 'preserve' ? (
+            <Pressable onPress={toggleAi} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+              <Switch
+                value={useAi && !aiLocked}
+                onValueChange={toggleAi}
+                trackColor={{ false: C.line, true: '#2563eb' }}
+                thumbColor="#fff"
+              />
+              <T w="bold" size={13.5}>Use AI</T>
+              {aiLocked ? <Ionicons name="lock-closed" size={13} color={C.sub} /> : null}
+            </Pressable>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          <T size={11.5} color={C.sub}>
+            {text.length.toLocaleString()} / {max.toLocaleString()}
+          </T>
+        </View>
+        {note ? (
+          <T size={12.5} color={C.green || C.sub} style={{ marginTop: 6 }}>
+            {note}
+          </T>
+        ) : null}
+        {pdf ? (
+          <PdfReader
+            base64={pdf}
+            onDone={(r) => {
+              setPdf(null);
+              setReading(false);
+              if (r.ok) putText(r.text || '', 'the PDF');
+              else setErr(r.error || 'This PDF could not be read.');
+            }}
+          />
+        ) : null}
 
         <T w="medium" size={13} color={C.sub} style={{ marginTop: 10, marginBottom: 6 }}>
           Specific directions (optional)
@@ -202,4 +300,25 @@ function example(id: string) {
     invoice: 'Invoice for 3 logo designs for Acme Pvt Ltd',
   };
   return ex[id] || 'A business plan for an online bakery in Bengaluru with delivery and catering';
+}
+
+function Tool({ icon, label, onPress, busy }: { icon: any; label: string; onPress?: () => void; busy?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: C.line,
+        backgroundColor: pressed ? C.soft.blue : C.card,
+      })}>
+      {busy ? <ActivityIndicator size="small" color={C.orange} /> : <Ionicons name={icon} size={16} color={C.text} />}
+      <T w="medium" size={12.5}>{label}</T>
+    </Pressable>
+  );
 }

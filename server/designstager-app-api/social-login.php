@@ -29,6 +29,10 @@ function dsapp_provider_on( $p ) {
 	return dsapp_opt( $p . '_id' ) !== '' && dsapp_opt( $p . '_secret' ) !== '';
 }
 function dsapp_cb_url( $p ) { return home_url( '/?ds_oauth_cb=' . $p ); }
+/** The website's own "Continue with Google / Microsoft" (DesignStager plugin, Settings → Social login) is switched on. */
+function dsapp_site_sso_on( $p ) {
+	return function_exists( 'ds_sso_enabled' ) && function_exists( 'ds_sso_url' ) && ds_sso_enabled( $p );
+}
 
 add_action( 'admin_menu', function () {
 	add_options_page( 'DesignStager Login', 'DesignStager Login', 'manage_options', 'dsapp-login', 'dsapp_settings_page' );
@@ -267,6 +271,13 @@ add_action( 'init', function () {
 		$_COOKIE['ds_app_pending'] = $pend;
 		$provider = sanitize_key( $_GET['provider'] ?? 'email' );
 		if ( in_array( $provider, array( 'google', 'microsoft' ), true ) ) {
+			if ( is_user_logged_in() ) dsapp_finish_app( get_current_user_id() );
+			if ( ! dsapp_provider_on( $provider ) && dsapp_site_sso_on( $provider ) ) {
+				// use the website's own sign-in (same Google / Microsoft setup as designstager.com);
+				// it logs in on the site and comes back here, where the pending app sign-in is finished
+				wp_redirect( add_query_arg( 'redirect_to', rawurlencode( home_url( '/' ) ), ds_sso_url( 'start', $provider ) ) );
+				exit;
+			}
 			wp_redirect( add_query_arg( array( 'ds_oauth' => $provider ), home_url( '/' ) ) );
 			exit;
 		}
@@ -338,7 +349,7 @@ add_action( 'rest_api_init', function () {
 		'methods'             => 'GET',
 		'permission_callback' => '__return_true',
 		'callback'            => function () {
-			return array( 'ok' => true, 'google' => dsapp_provider_on( 'google' ), 'microsoft' => dsapp_provider_on( 'microsoft' ), 'email' => true );
+			return array( 'ok' => true, 'google' => dsapp_provider_on( 'google' ) || dsapp_site_sso_on( 'google' ), 'microsoft' => dsapp_provider_on( 'microsoft' ) || dsapp_site_sso_on( 'microsoft' ), 'email' => true );
 		},
 	) );
 } );
