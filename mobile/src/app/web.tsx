@@ -197,6 +197,7 @@ export default function Web() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: editor ? insets.top : 0 }}>
       <WebView
         textZoom={100}
+        minimumFontSize={1}
         ref={ref}
         source={{ uri: src }}
         applicationNameForUserAgent="DesignStagerApp/2.0"
