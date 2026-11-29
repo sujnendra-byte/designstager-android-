@@ -125,10 +125,10 @@ export default function Web() {
   const ref = useRef<any>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
+  const [editor, setEditor] = useState(false);
   const [note, setNote] = useState('');
   const inject = INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode);
   const insets = useSafeAreaInsets();
-  const [editor, setEditor] = useState(false);
 
   useLayoutEffect(() => {
     nav.setOptions({ title: title || '' });
@@ -142,6 +142,10 @@ export default function Web() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (editor) {
+        ref.current?.injectJavaScript('window.__dsEdBack && window.__dsEdBack(); true;');
+        return true;
+      }
       if (canBack) {
         ref.current?.goBack();
         return true;
@@ -149,7 +153,7 @@ export default function Web() {
       return false;
     });
     return () => sub.remove();
-  }, [canBack]);
+  }, [canBack, editor]);
 
   function flash(m: string) {
     setNote(m);

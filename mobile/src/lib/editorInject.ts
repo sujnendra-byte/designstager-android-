@@ -103,6 +103,8 @@ export const EDITOR_INJECT = `
     else if (ed) title();
   }
   setInterval(check, 600);
+  // the phone's Back button while the editor is open: edit page -> view page -> leave
+  window.__dsEdBack = function(){ if (full) view(); else post({ t:'leave' }); };
 
   /* ---------- Slide animations panel ---------- */
   function vis(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
