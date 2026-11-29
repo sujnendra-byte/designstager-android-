@@ -40,6 +40,41 @@ const INJECT = `
     'html body .ds-mel-nav .ds-mkt-mains{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;overflow-x:auto !important;gap:8px !important;align-items:center !important;padding-bottom:4px !important;scrollbar-width:none}' +
     'html body .ds-mel-nav .ds-mkt-main-btn{flex:0 0 auto !important;width:auto !important;margin:0 !important;padding:8px 14px !important;border-radius:999px !important;font-size:12px !important;white-space:nowrap !important}' +
     'html body .ds-mel-grid{grid-template-columns:1fr 1fr !important;gap:10px !important}';
+  /* Elements: Style and Categories as dropdowns, so the elements are right below them */
+  css += '.ds-mel-styles,.ds-mel-cats{display:none !important}.ds-mel-nav h3.ds-sel-h{display:none !important}' +
+    '.ds-mel-sel{display:block;width:100%;margin:6px 0 8px;padding:10px 12px;border:1px solid #d9dce6;border-radius:12px;background:#fff;font:600 13px Poppins,system-ui,sans-serif;color:#141a30}';
+  function melSync(box, label, getItems){
+    if (!box || !box.parentNode) return;
+    var items = getItems(box);
+    var sig = items.map(function(x){ return x.t; }).join('|');
+    var prev = box.previousElementSibling;
+    var sel = prev && prev.classList && prev.classList.contains('ds-mel-sel') ? prev : null;
+    var h = sel ? sel.previousElementSibling : prev;
+    if (h && h.tagName === 'H3') h.classList.add('ds-sel-h');
+    if (!sel) {
+      sel = document.createElement('select'); sel.className = 'ds-mel-sel'; sel.setAttribute('aria-label', label);
+      box.parentNode.insertBefore(sel, box);
+      sel.addEventListener('change', function(){ var it = getItems(box)[sel.selectedIndex]; if (it) it.el.click(); });
+    }
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.innerHTML = items.map(function(x){ return '<option>' + label + ': ' + x.t.replace(/</g, '&lt;') + '</option>'; }).join('');
+    }
+    var on = -1; for (var i = 0; i < items.length; i++) if (items[i].on) { on = i; break; }
+    if (on >= 0 && sel.selectedIndex !== on) sel.selectedIndex = on;
+  }
+  setInterval(function(){
+    if (!document.querySelector('.ds-mel-nav')) return;
+    melSync(document.querySelector('.ds-mel-styles'), 'Style', function(b){
+      return [].map.call(b.querySelectorAll('a'), function(a){ return { el:a, t:a.textContent.trim(), on:a.classList.contains('on') }; });
+    });
+    melSync(document.querySelector('.ds-mel-cats'), 'Category', function(b){
+      return [].map.call(b.querySelectorAll('li > a'), function(a){
+        var n = a.querySelector('span'), c = a.querySelector('i');
+        return { el:a, t:(n ? n.textContent : a.textContent).trim() + (c ? ' (' + c.textContent.trim() + ')' : ''), on:a.classList.contains('active') };
+      });
+    });
+  }, 700);
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
   // Hostinger's site assistant ("Agent" / Kodee) is for the site owner, never for app users.
