@@ -185,11 +185,23 @@ export const EDITOR_INJECT = `
     // the real download buttons live in the panel's "All 50 styles" tab: #dsan-dl (.pptx) and #dsan-dlv (.mp4)
     function viaAll(id, label){
       var p = anPanel() || document;
-      var go = function(){ var b = document.getElementById(id); if (b && vis(b)) { b.click(); return true; } return false; };
-      if (go()) return;
+      var ready = function(){ var b = document.getElementById(id); return b && vis(b) && !b.disabled ? b : null; };
+      var b0 = ready();
+      if (b0) { go(b0); return; }
       var tab = byText(p, /all \d+ styles/i); if (tab) tab.click();
-      post({ t:'toast', msg:'Preparing ' + label + '…' });
-      var n = 0, t = setInterval(function(){ if (go() || ++n > 40) { clearInterval(t); if (n > 40) post({ t:'toast', msg:'Download is not ready yet. Please try again.' }); } }, 400);
+      post({ t:'toast', msg:'Loading your slides for the ' + label + '…' });
+      // on a phone the deck can take a while to load into this tab: wait up to 90 s
+      var n = 0, t = setInterval(function(){
+        var b = ready();
+        if (b) { clearInterval(t); go(b); return; }
+        if (++n === 25) post({ t:'toast', msg:'Still loading your slides…' });
+        if (n > 180) { clearInterval(t); post({ t:'toast', msg:'The ' + label + ' could not be prepared. Please try again.' }); }
+      }, 500);
+      function go(b){
+        post({ t:'toast', msg: id === 'dsan-dlv' ? 'Making your video… keep the app open.' : 'Preparing your animated PowerPoint…' });
+        b.scrollIntoView({ block:'center' });
+        b.click();
+      }
     }
     a.onclick = function(e){
       var b = e.target.closest('button'); if (!b) return;
