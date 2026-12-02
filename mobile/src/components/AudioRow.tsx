@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, T } from './ui';
+import { T } from './ui';
 import { MarketItem, marketDownload } from '../lib/api';
 import { downloadAndShare } from '../lib/download';
 import { C, R } from '../lib/theme';
@@ -63,7 +63,11 @@ export default function AudioRow({ item, active, playing, loading, time, duratio
           <T w="bold" size={10} color="#2563eb">AUDIO</T>
         </View>
         <T w="medium" size={13} numberOfLines={1} style={{ flex: 1 }}>{item.title}</T>
-        {item.pro ? <View style={{ position: 'relative', width: 40, height: 20 }}><Badge pro /></View> : null}
+        {item.pro ? (
+          <View style={{ backgroundColor: '#f59e0b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+            <T w="bold" size={10} color="#fff">PRO</T>
+          </View>
+        ) : null}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 10 }}>
