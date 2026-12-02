@@ -208,7 +208,7 @@ export const EDITOR_INJECT = `
       'html.ds-doc-view #dde-ds{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;gap:10px !important;padding:0 12px 8px !important;grid-template-columns:none !important;-webkit-overflow-scrolling:touch}' +
       'html.ds-doc-view #dde-ds > button{flex:0 0 auto !important;zoom:.6;margin:0 !important}' +
       'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot{visibility:hidden !important;overflow:hidden !important;min-height:0 !important;height:0 !important;padding:0 !important;border:0 !important}' +
-      'html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock, html.ds-doc-view #dsel-keys, html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view #dde-pgb,' +
+      'html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock, html.ds-doc-view #dsel-keys, html.ds-doc-view #dde-pgb,' +
       'html.ds-doc-view #dsel-panel, html.ds-doc-view #dde-pga, html.ds-doc-view .dd-pgadd, html.ds-doc-view .dsd-cover-pic, html.ds-doc-view #dsel-ghost, html.ds-doc-view #dsel-ov{display:none !important}' +
       'html.ds-doc-view:not(.ds-doc-zoomed) #dde-canvas{overflow-x:hidden !important}' +
       'html.ds-doc-ed #dsel-keys{display:none !important}' +
