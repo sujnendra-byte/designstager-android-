@@ -220,6 +220,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
   }
   useEffect(() => () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => null); }, []);
   const [note, setNote] = useState('');
+  const [dbg, setDbg] = useState(''); // TEMPORARY test line
   // Runs at the very start of every page. At that moment the page may not exist yet (no <html>), so wait
   // for it before running anything; otherwise the code fails after marking itself done and nothing is hidden.
   const inject =
@@ -280,6 +281,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
       else if (m.t === 'leave') (onLeave ? onLeave() : router.back());
       else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'diag') console.log('[ds-web]', m.msg);
+      else if (m.t === 'dbg') setDbg(String(m.msg));
       else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
       else if (m.t === 'url') {
         flash(`Downloading ${m.name}…`);
@@ -338,6 +340,11 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
           return false;
         }}
       />
+      {dbg ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 4, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 6, padding: 4 }}>
+          <T size={10} color="#7CFC00">{dbg}</T>
+        </View>
+      ) : null}
       {note ? (
         <View style={{ position: 'absolute', left: 20, right: 20, bottom: 30, backgroundColor: C.navy, borderRadius: 12, padding: 12 }}>
           <T w="medium" size={13} color="#fff" style={{ textAlign: 'center' }}>

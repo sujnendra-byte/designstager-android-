@@ -282,6 +282,17 @@ export const EDITOR_INJECT = `
     setTimeout(docFit, 150); setTimeout(docFit, 700);
   }
   window.__dsDocBack = function(){ if (docFull) docView(); else post({ t:'leave' }); };
+  // TEMPORARY test line: shows on the phone what the document page script sees (removed after testing)
+  var docDiagN = 0;
+  setInterval(function(){
+    if (!/ai-document/.test(location.pathname) || ++docDiagN > 40) return;
+    var ed = document.querySelector('.dd-ed'), pg = document.querySelector('#dde-doc .dsd-doc'), act = document.getElementById('ds-doc-act');
+    var cv = document.getElementById('dde-canvas'), r = pg && pg.getBoundingClientRect();
+    var fb = document.querySelector('.dd-ed .dd-pill button[title="Fit width"]');
+    post({ t:'dbg', msg: 'w' + innerWidth + 'x' + innerHeight + ' ed' + (ed ? 1 : 0) + ' pg' + (pg ? Math.round(r.left) + '-' + Math.round(r.right) : 0) +
+      ' cv' + (cv ? cv.clientWidth : '-') + ' fit' + (fb ? 1 : 0) + ' act' + (act ? getComputedStyle(act).display + '/' + act.offsetHeight + (act.getAttribute('data-ds-hidden') ? 'HID' : '') : 0) +
+      ' cls:' + doc.className.replace(/ds-light|mode-light|theme-base/g, '').trim() + ' open' + (docOpen ? 1 : 0) + ' z' + ((document.getElementById('dde-z') || {}).textContent || '') });
+  }, 1500);
   setInterval(function(){
     var ed = document.querySelector('.dd-ed');
     var pages = ed && ed.querySelector('#dde-doc .dsd-doc');
