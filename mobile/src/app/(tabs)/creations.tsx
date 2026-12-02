@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -114,7 +114,9 @@ export default function Creations() {
     const m = item as MediaItem;
     const title = m.label || m.prompt || (kind === 'audio' ? 'Audio' : 'Video');
     return (
-      <Card style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }} onPress={() => Linking.openURL(m.url)}>
+      <Card
+        style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}
+        onPress={() => router.push({ pathname: '/viewer', params: { url: m.url, title: title.slice(0, 40), kind } })}>
         <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: kind === 'audio' ? C.soft.amber : C.soft.pink, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={kind === 'audio' ? 'musical-notes' : 'play'} size={20} color={kind === 'audio' ? '#d97706' : '#db2777'} />
         </View>
@@ -126,9 +128,7 @@ export default function Creations() {
             {[m.kind, m.duration ? `${Math.round(m.duration)}s` : '', m.date ? timeAgo(m.date) : ''].filter(Boolean).join(' · ')}
           </T>
         </View>
-        <Pressable hitSlop={10} onPress={() => downloadAndShare(m.url, title).catch(() => null)}>
-          <Ionicons name="share-outline" size={21} color={C.sub} />
-        </Pressable>
+        <MediaDownload url={m.url} title={title} />
       </Card>
     );
   };
@@ -169,5 +169,34 @@ export default function Creations() {
         ListFooterComponent={loading && rows.length ? <Loading /> : undefined}
       />
     </View>
+  );
+}
+
+/** Download button for a generated video / audio: shows progress and says when something goes wrong. */
+function MediaDownload({ url, title }: { url: string; title: string }) {
+  const [busy, setBusy] = React.useState(false);
+  const [pct, setPct] = React.useState(0);
+  return (
+    <Pressable
+      hitSlop={10}
+      onPress={async () => {
+        if (busy) return;
+        setBusy(true);
+        setPct(0);
+        try {
+          await downloadAndShare(url, title, setPct);
+        } catch (e: any) {
+          Alert.alert('Download', e?.message || 'Download failed. Please try again.');
+        } finally {
+          setBusy(false);
+        }
+      }}
+      style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+      {busy ? (
+        pct > 0 && pct < 1 ? <T w="bold" size={10}>{Math.round(pct * 100)}%</T> : <ActivityIndicator size="small" color={C.orange} />
+      ) : (
+        <Ionicons name="download-outline" size={20} color={C.text} />
+      )}
+    </Pressable>
   );
 }
