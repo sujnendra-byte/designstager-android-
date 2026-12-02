@@ -203,6 +203,7 @@ export const EDITOR_INJECT = `
       /* Layouts pop-up: the editor's "Designs for this document" list, choose one, then Select */
       '#ds-lay-bg{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483100;background:rgba(0,0,0,.5);display:none}' +
       'html.ds-doc-lay #ds-lay-bg{display:block}' +
+      'html.ds-doc-lay .dd-ed{z-index:2147483150 !important}' +
       'html.ds-doc-lay .dd-ed .dd-right, html.ds-doc-lay .dd-ed .dd-right *{visibility:visible !important}' +
       'html.ds-doc-lay .dd-ed .dd-right .rtabs, html.ds-doc-lay .dd-ed .dd-right .rtabs *, html.ds-doc-lay .dd-right .dd-pw-x{display:none !important}' +
       'html.ds-doc-lay .dd-ed .dd-right{display:block !important;position:fixed !important;left:0 !important;right:0 !important;top:calc(18vh + 52px) !important;bottom:72px !important;width:auto !important;height:auto !important;' +
