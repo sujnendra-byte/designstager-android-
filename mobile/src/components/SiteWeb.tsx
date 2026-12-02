@@ -75,6 +75,18 @@ const INJECT = `
       });
     });
   }, 700);
+  /* One feature per screen: the app opens a page with ?ds_mode= (AI Presentation) or ?ds_tab= (Audio studio),
+     picks that mode / tab, and hides the page's other feature buttons */
+  css += 'html body #dsqs .md, html body .dsaaTabs{display:none !important}';
+  (function(){
+    var q = location.search, mode = (q.match(/[?&]ds_mode=([a-z]+)/) || [])[1], tab = (q.match(/[?&]ds_tab=([a-z]+)/) || [])[1];
+    if (!mode && !tab) return;
+    var tries = 0, t = setInterval(function(){
+      var b = mode ? document.querySelector('#dsqs .md button[data-m="' + mode + '"]') : document.querySelector('.dsaaTabs button[data-tab="' + tab + '"]');
+      if (b) { clearInterval(t); if (!b.classList.contains('on')) b.click(); }
+      else if (++tries > 60) clearInterval(t);
+    }, 250);
+  })();
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
   // Hostinger's site assistant ("Agent" / Kodee) is for the site owner, never for app users.
