@@ -189,7 +189,7 @@ export const EDITOR_INJECT = `
   (function(){
     // VIEW: keep the editor's own grid; fold its top and bottom rows away, stop it above our buttons,
     // hide every tool and selection guide. (Moving the pages area itself broke the editor's guides.)
-    var c = 'html.ds-doc-view .dd-ed{grid-template-rows:0 1fr 0 !important;top:var(--ds-doc-top,104px) !important;bottom:calc(var(--ds-doc-act,84px) + var(--ds-doc-lay,150px)) !important;height:auto !important}' +
+    var c = 'html.ds-doc-view .dd-ed{grid-template-rows:0 1fr 0 !important;top:var(--ds-doc-top,104px) !important;bottom:var(--ds-doc-act,84px) !important;height:auto !important}' +
       /* page thumbnails along the top */
       '#ds-doc-pages{position:fixed;left:0;right:0;top:0;height:var(--ds-doc-top,104px);z-index:2147483000;display:none;gap:10px;align-items:center;overflow-x:auto;overflow-y:hidden;' +
       'padding:0 12px;box-sizing:border-box;background:' + BAR + ';border-bottom:1px solid ' + LINE + ';-webkit-overflow-scrolling:touch}' +
@@ -198,19 +198,30 @@ export const EDITOR_INJECT = `
       '#ds-doc-pages .th.on{border-color:#e7552f}' +
       '#ds-doc-pages .th .in{position:absolute;left:0;top:0;width:794px;transform-origin:0 0;pointer-events:none}' +
       '#ds-doc-pages .th i{position:absolute;left:3px;bottom:3px;font:700 10px Poppins,system-ui,sans-serif;font-style:normal;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:1px 5px}' +
-      /* the editor's "Designs for this document" list becomes the Layouts row under the page */
-      'html.ds-doc-view .dd-ed .dd-right{display:block !important;visibility:visible !important;position:fixed !important;left:0 !important;right:0 !important;top:auto !important;width:auto !important;' +
-      'bottom:var(--ds-doc-act,84px) !important;height:var(--ds-doc-lay,150px) !important;z-index:2147483000 !important;background:' + BAR + ' !important;border-top:1px solid ' + LINE + ' !important;' +
-      'overflow:hidden !important;padding:6px 0 0 !important;margin:0 !important;transform:none !important;box-shadow:none !important}' +
-      'html.ds-doc-view .dd-right .rtabs, html.ds-doc-view .dd-right .dd-pw-x, html.ds-doc-view #dde-pane > :not(#dde-ds){display:none !important}' +
-      'html.ds-doc-view #dde-pane{padding:0 !important;margin:0 !important;overflow:visible !important;height:auto !important}' +
-      'html.ds-doc-view #dde-pane::before{content:"Layouts";display:block;font:600 15px Poppins,system-ui,sans-serif;color:' + TXT + ';padding:2px 14px 6px}' +
-      'html.ds-doc-view #dde-ds{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;gap:10px !important;padding:0 12px 8px !important;grid-template-columns:none !important;-webkit-overflow-scrolling:touch}' +
       /* VIEW: the editor itself stays out of sight (its pages are copied into the app's own view) */
       'html.ds-doc-view .dd-ed{visibility:hidden !important}' +
-      'html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view .dd-ed .dd-right *{visibility:visible !important}' +
-      'html.ds-doc-view .dd-ed .dd-right .rtabs, html.ds-doc-view .dd-ed .dd-right .rtabs *{visibility:hidden !important}' +
-      '#ds-doc-one{position:fixed;left:0;right:0;top:var(--ds-doc-top,104px);bottom:calc(var(--ds-doc-act,84px) + var(--ds-doc-lay,150px));z-index:2147483000;display:none;' +
+      /* Layouts pop-up: the editor's "Designs for this document" list, choose one, then Select */
+      '#ds-lay-bg{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483100;background:rgba(0,0,0,.5);display:none}' +
+      'html.ds-doc-lay #ds-lay-bg{display:block}' +
+      'html.ds-doc-lay .dd-ed .dd-right, html.ds-doc-lay .dd-ed .dd-right *{visibility:visible !important}' +
+      'html.ds-doc-lay .dd-ed .dd-right .rtabs, html.ds-doc-lay .dd-ed .dd-right .rtabs *, html.ds-doc-lay .dd-right .dd-pw-x{display:none !important}' +
+      'html.ds-doc-lay .dd-ed .dd-right{display:block !important;position:fixed !important;left:0 !important;right:0 !important;top:calc(18vh + 52px) !important;bottom:72px !important;width:auto !important;height:auto !important;' +
+      'z-index:2147483200 !important;background:' + BAR + ' !important;overflow-y:auto !important;overflow-x:hidden !important;padding:8px 0 !important;margin:0 !important;transform:none !important;box-shadow:none !important;border:0 !important}' +
+      'html.ds-doc-lay #dde-pane > :not(#dde-ds){display:none !important}' +
+      'html.ds-doc-lay #dde-pane{padding:0 !important;margin:0 !important;height:auto !important;overflow:visible !important}' +
+      'html.ds-doc-lay #dde-ds{display:grid !important;grid-template-columns:repeat(3,1fr) !important;gap:10px !important;padding:0 12px 12px !important;overflow:visible !important}' +
+      'html.ds-doc-lay #dde-ds > button{width:auto !important;max-width:none !important;margin:0 !important;border-radius:10px !important;outline:3px solid transparent;outline-offset:1px}' +
+      'html.ds-doc-lay #dde-ds > button.ds-pick{outline-color:#e7552f !important}' +
+      '#ds-lay-head,#ds-lay-foot{position:fixed;left:0;right:0;z-index:2147483300;display:none;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;background:' + BAR + ' !important;font-family:Poppins,system-ui,sans-serif}' +
+      'html.ds-doc-lay #ds-lay-head, html.ds-doc-lay #ds-lay-foot{display:flex}' +
+      '#ds-lay-head{top:18vh;height:52px;border-radius:18px 18px 0 0;border-bottom:1px solid ' + LINE + '}' +
+      '#ds-lay-head b{flex:1;font:700 16px Poppins,system-ui,sans-serif;color:' + TXT + ' !important}' +
+      '#ds-lay-head button{border:0;background:transparent !important;font-size:22px;color:' + TXT + ' !important;padding:4px 8px}' +
+      '#ds-lay-foot{bottom:0;height:72px;border-top:1px solid ' + LINE + '}' +
+      '#ds-lay-foot button{flex:1;height:48px;border-radius:14px;border:0;font:700 13px Poppins,system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;background:' + BTN + ' !important;color:' + TXT + ' !important}' +
+      '#ds-lay-foot button.p{background:#e7552f !important;color:#fff !important}' +
+      '#ds-lay-foot button:disabled{opacity:.45}' +
+      '#ds-doc-one{position:fixed;left:0;right:0;top:var(--ds-doc-top,104px);bottom:var(--ds-doc-act,84px);z-index:2147483000;display:none;' +
       'align-items:center;justify-content:center;overflow:hidden;background:' + BG + ' !important;touch-action:none}' +
       'html.ds-doc-view #ds-doc-one{display:flex}' +
       '.ds-pg{position:relative;overflow:hidden;background:#fff !important;box-shadow:0 4px 18px rgba(0,0,0,.25);flex:0 0 auto}' +
@@ -240,7 +251,7 @@ export const EDITOR_INJECT = `
       'padding:10px 10px 10px;font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
       'html.ds-doc-view #ds-doc-act{display:flex}' +
       '#ds-doc-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;padding:10px 2px;min-height:62px;' +
-      'background:' + BTN + ' !important;color:' + TXT + ' !important;font:600 11px Poppins,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase}' +
+      'background:' + BTN + ' !important;color:' + TXT + ' !important;font:600 11px Poppins,system-ui,sans-serif;letter-spacing:.3px;text-transform:uppercase}' +
       '#ds-doc-act button.p{background:#e7552f !important;color:#fff !important}' +
       '#ds-doc-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
       '#ds-doc-done{border:0;border-radius:999px;background:#e7552f;color:#fff;font:700 12px Poppins,system-ui,sans-serif;letter-spacing:.6px;padding:8px 16px;margin-right:6px}';
@@ -282,12 +293,14 @@ export const EDITOR_INJECT = `
       a.innerHTML =
         '<button data-a="dl"><svg viewBox="0 0 24 24">' + IC.dl + '</svg>Download</button>' +
         '<button data-a="pv"><svg viewBox="0 0 24 24">' + IC.prev + '</svg>Preview</button>' +
+        '<button data-a="ly"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Layouts</button>' +
         '<button data-a="ed" class="p"><svg viewBox="0 0 24 24">' + IC.edit + '</svg>Edit design</button>';
       a.onclick = function(e){
         var b = e.target.closest('button'); if (!b) return;
         var k = b.getAttribute('data-a');
         if (k === 'dl') { var d = docTopBtn(/download/i); if (d) d.click(); }
         else if (k === 'pv') docPreview();
+        else if (k === 'ly') layOpen();
         else docEdit();
       };
       document.body.appendChild(a);
@@ -472,7 +485,40 @@ export const EDITOR_INJECT = `
     post({ t:'docpreview', on:false });
     setTimeout(function(){ docOne(true); }, 400);
   }
-  window.__dsDocPvBack = function(){ var pv = document.getElementById('ds-doc-pv'); if (pv && pv.classList.contains('open')) { pvClose(); return true; } return false; };
+  window.__dsDocPvBack = function(){ if (doc.classList.contains('ds-doc-lay')) { layClose(); return true; } var pv = document.getElementById('ds-doc-pv'); if (pv && pv.classList.contains('open')) { pvClose(); return true; } return false; };
+  var layPick = null, layPass = false;
+  function layOpen(){
+    docLayouts();
+    if (!document.getElementById('ds-lay-head')) {
+      var bg = document.createElement('div'); bg.id = 'ds-lay-bg'; bg.onclick = layClose;
+      var hd = document.createElement('div'); hd.id = 'ds-lay-head'; hd.innerHTML = '<b>Layouts</b><button type="button">\u2715</button>';
+      hd.querySelector('button').onclick = layClose;
+      var ft = document.createElement('div'); ft.id = 'ds-lay-foot';
+      ft.innerHTML = '<button type="button" data-a="c">Cancel</button><button type="button" data-a="s" class="p" disabled>Select</button>';
+      ft.onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.getAttribute('data-a') === 'c') layClose(); else laySelect(); };
+      document.body.appendChild(bg); document.body.appendChild(hd); document.body.appendChild(ft);
+      // while the pop-up is open a tap only chooses a layout; Select applies it
+      document.addEventListener('click', function(e){
+        if (layPass || !doc.classList.contains('ds-doc-lay')) return;
+        var b = e.target.closest && e.target.closest('#dde-ds > button'); if (!b) return;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        if (layPick) layPick.classList.remove('ds-pick');
+        layPick = b; b.classList.add('ds-pick');
+        document.querySelector('#ds-lay-foot .p').disabled = false;
+      }, true);
+    }
+    if (layPick) layPick.classList.remove('ds-pick'); layPick = null;
+    document.querySelector('#ds-lay-foot .p').disabled = true;
+    doc.classList.add('ds-doc-lay'); post({ t:'docpreview', on:true });
+    var r = document.querySelector('.dd-ed .dd-right'); if (r) r.scrollTop = 0;
+  }
+  function layClose(){ doc.classList.remove('ds-doc-lay'); if (layPick) layPick.classList.remove('ds-pick'); layPick = null; post({ t:'docpreview', on:false }); }
+  function laySelect(){
+    var b = layPick; layClose(); if (!b) return;
+    layPass = true; try { b.click(); } finally { layPass = false; }
+    post({ t:'toast', msg:'Applying layout…' });
+    [700, 1600, 3000].forEach(function(ms){ setTimeout(function(){ docThumbs(true); docOne(true); }, ms); });
+  }
   function docLayouts(){
     // the editor's side panel opens on its DESIGN tab: that list is the Layouts row
     var t = document.querySelector('.dd-ed .dd-right .rtabs button');
