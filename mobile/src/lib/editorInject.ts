@@ -151,16 +151,19 @@ export const EDITOR_INJECT = `
                 and EDIT page (all the editor's tools; Done goes back to the view page) ---------- */
   var docOpen = false, docFull = false, docFitT = 0, docKick = 0;
   (function(){
-    var c = 'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot, html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock,' +
-      'html.ds-doc-view #dsel-keys, html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view #dde-pgb, html.ds-doc-view #dsel-panel{display:none !important}' +
-      /* the editor is a grid: pin the pages area to the screen (fixed), under nothing, above the bottom buttons */
-      'html.ds-doc-view #dde-canvas{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;bottom:var(--ds-doc-act,84px) !important;height:auto !important;overflow-x:hidden !important}' +
-      'html.ds-doc-view #dde-pga, html.ds-doc-view .dd-pgadd, html.ds-doc-view .dsd-cover-pic{display:none !important}' +
+    // VIEW: keep the editor's own grid; fold its top and bottom rows away, stop it above our buttons,
+    // hide every tool and selection guide. (Moving the pages area itself broke the editor's guides.)
+    var c = 'html.ds-doc-view .dd-ed{grid-template-rows:0 1fr 0 !important;bottom:var(--ds-doc-act,84px) !important;height:auto !important}' +
+      'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot{visibility:hidden !important;overflow:hidden !important;min-height:0 !important;height:0 !important;padding:0 !important;border:0 !important}' +
+      'html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock, html.ds-doc-view #dsel-keys, html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view #dde-pgb,' +
+      'html.ds-doc-view #dsel-panel, html.ds-doc-view #dde-pga, html.ds-doc-view .dd-pgadd, html.ds-doc-view .dsd-cover-pic, html.ds-doc-view #dsel-ghost, html.ds-doc-view #dsel-ov{display:none !important}' +
+      'html.ds-doc-view #dde-canvas{overflow-x:hidden !important}' +
       'html.ds-doc-ed #dsel-keys{display:none !important}' +
       'html.ds-doc-full .dd-ed .dd-top .bk{display:none !important}' +
       '#ds-doc-shield{position:absolute;left:0;top:0;right:0;bottom:0;z-index:60;background:transparent;display:none}' +
       'html.ds-doc-view #ds-doc-shield{display:block}' +
-      '#ds-doc-act{position:fixed;left:0;right:0;bottom:0;z-index:100002;display:none;gap:8px;background:' + BAR + ';border-top:1px solid ' + LINE + ';' +
+      /* the editor sits on a very high layer: our buttons go above it */
+      '#ds-doc-act{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:none;gap:8px;background:' + BAR + ';border-top:1px solid ' + LINE + ';' +
       'padding:10px 10px 10px;font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
       'html.ds-doc-view #ds-doc-act{display:flex}' +
       '#ds-doc-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;padding:10px 2px;min-height:62px;' +
@@ -175,6 +178,17 @@ export const EDITOR_INJECT = `
     var b = document.querySelector('.dd-ed .dd-pill button[title="Fit width"]');
     if (b) b.click();
     var cv = document.getElementById('dde-canvas'); if (cv) cv.scrollLeft = 0;
+    setTimeout(docCenter, 120);
+  }
+  // the editor leaves the fitted pages against the left: centre them on the view page
+  function docCenter(){
+    var z = document.getElementById('dde-zoom'), cv = document.getElementById('dde-canvas'), pg = document.querySelector('#dde-doc .dsd-doc');
+    if (!z || !cv || !pg) return;
+    if (docFull) { z.style.removeProperty('transform'); return; }
+    var cur = parseFloat((z.style.transform || '').replace(/[^-0-9.]/g, '')) || 0;
+    var c = cv.getBoundingClientRect(), r = pg.getBoundingClientRect();
+    var mid = c.left + cv.clientWidth / 2, d = mid - (r.left + r.width / 2);
+    if (Math.abs(d) > 1) z.style.setProperty('transform', 'translateX(' + Math.round(cur + d) + 'px)');
   }
   function docFitSoon(){ clearTimeout(docFitT); docFitT = setTimeout(docFit, 250); }
   // a page wider than the screen means the fit was lost (saved zoom, late layout): fit again
@@ -227,6 +241,7 @@ export const EDITOR_INJECT = `
   function docEdit(){
     deselect(); docFull = true;
     doc.classList.remove('ds-doc-view'); doc.classList.add('ds-doc-full');
+    var zz = document.getElementById('dde-zoom'); if (zz) zz.style.removeProperty('transform');
     post({ t:'docedit', on:true });
     setTimeout(docFit, 150); setTimeout(docFit, 700);
   }
