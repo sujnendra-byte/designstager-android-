@@ -147,22 +147,106 @@ export const EDITOR_INJECT = `
   // the phone's Back button while the editor is open: edit page -> view page -> leave
   window.__dsEdBack = function(){ if (full) view(); else post({ t:'leave' }); };
 
-  /* ---------- AI Document editor: always show whole pages (fit to the phone's width) ---------- */
-  var docOpen = false, docFitT = 0;
+  /* ---------- AI Document: VIEW page (whole pages, nothing selectable, Download / Preview / Edit design)
+                and EDIT page (all the editor's tools; Done goes back to the view page) ---------- */
+  var docOpen = false, docFull = false, docFitT = 0, docKick = 0;
+  (function(){
+    var c = 'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot, html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock,' +
+      'html.ds-doc-view #dsel-keys, html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view #dde-pgb, html.ds-doc-view #dsel-panel{display:none !important}' +
+      /* the editor is a grid: pin the pages area to the screen (fixed), under nothing, above the bottom buttons */
+      'html.ds-doc-view #dde-canvas{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;bottom:var(--ds-doc-act,84px) !important;height:auto !important;overflow-x:hidden !important}' +
+      'html.ds-doc-view #dde-pga, html.ds-doc-view .dd-pgadd, html.ds-doc-view .dsd-cover-pic{display:none !important}' +
+      'html.ds-doc-ed #dsel-keys{display:none !important}' +
+      'html.ds-doc-full .dd-ed .dd-top .bk{display:none !important}' +
+      '#ds-doc-shield{position:absolute;left:0;top:0;right:0;bottom:0;z-index:60;background:transparent;display:none}' +
+      'html.ds-doc-view #ds-doc-shield{display:block}' +
+      '#ds-doc-act{position:fixed;left:0;right:0;bottom:0;z-index:100002;display:none;gap:8px;background:' + BAR + ';border-top:1px solid ' + LINE + ';' +
+      'padding:10px 10px 10px;font-family:Poppins,system-ui,sans-serif;box-sizing:border-box}' +
+      'html.ds-doc-view #ds-doc-act{display:flex}' +
+      '#ds-doc-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;padding:10px 2px;min-height:62px;' +
+      'background:' + BTN + ' !important;color:' + TXT + ' !important;font:600 11px Poppins,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase}' +
+      '#ds-doc-act button.p{background:#e7552f !important;color:#fff !important}' +
+      '#ds-doc-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
+      '#ds-doc-done{border:0;border-radius:999px;background:#e7552f;color:#fff;font:700 12px Poppins,system-ui,sans-serif;letter-spacing:.6px;padding:8px 16px;margin-right:6px}';
+    var st = document.createElement('style'); st.textContent = c;
+    (document.head || document.documentElement).appendChild(st);
+  })();
   function docFit(){
     var b = document.querySelector('.dd-ed .dd-pill button[title="Fit width"]');
     if (b) b.click();
+    var cv = document.getElementById('dde-canvas'); if (cv) cv.scrollLeft = 0;
   }
   function docFitSoon(){ clearTimeout(docFitT); docFitT = setTimeout(docFit, 250); }
+  // a page wider than the screen means the fit was lost (saved zoom, late layout): fit again
+  function docTooWide(){
+    var cv = document.getElementById('dde-canvas'), pg = document.querySelector('#dde-doc .dsd-doc');
+    if (!cv || !pg) return false;
+    var r = pg.getBoundingClientRect(), c = cv.getBoundingClientRect();
+    return r.left < c.left - 2 || r.right > c.right + 2;
+  }
+  function docTopBtn(re){
+    var bs = document.querySelectorAll('.dd-ed .dd-top button');
+    for (var i = 0; i < bs.length; i++) if (re.test(bs[i].textContent)) return bs[i];
+    return null;
+  }
+  function docBars(){
+    if (!document.getElementById('ds-doc-act')) {
+      var a = document.createElement('div'); a.id = 'ds-doc-act';
+      a.innerHTML =
+        '<button data-a="dl"><svg viewBox="0 0 24 24">' + IC.dl + '</svg>Download</button>' +
+        '<button data-a="pv"><svg viewBox="0 0 24 24">' + IC.prev + '</svg>Preview</button>' +
+        '<button data-a="ed" class="p"><svg viewBox="0 0 24 24">' + IC.edit + '</svg>Edit design</button>';
+      a.onclick = function(e){
+        var b = e.target.closest('button'); if (!b) return;
+        var k = b.getAttribute('data-a');
+        if (k === 'dl') { var d = docTopBtn(/download/i); if (d) d.click(); }
+        else if (k === 'pv') { var p = docTopBtn(/preview/i); if (p) p.click(); }
+        else docEdit();
+      };
+      document.body.appendChild(a);
+    }
+    var z = document.getElementById('dde-zoom');
+    if (z && !document.getElementById('ds-doc-shield')) {
+      var sh = document.createElement('div'); sh.id = 'ds-doc-shield'; z.appendChild(sh);
+    }
+    var top = document.querySelector('.dd-ed .dd-top');
+    if (top && !document.getElementById('ds-doc-done')) {
+      var dn = document.createElement('button'); dn.id = 'ds-doc-done'; dn.type = 'button'; dn.textContent = 'DONE';
+      dn.onclick = function(){ docView(); };
+      top.insertBefore(dn, top.firstChild);
+    }
+    var act = document.getElementById('ds-doc-act');
+    if (act && act.offsetHeight) doc.style.setProperty('--ds-doc-act', act.offsetHeight + 'px');
+  }
+  function docView(){
+    deselect(); docFull = false;
+    doc.classList.remove('ds-doc-full'); doc.classList.add('ds-doc-view');
+    post({ t:'docedit', on:false });
+    docBars(); setTimeout(docFit, 150); setTimeout(docFit, 700);
+  }
+  function docEdit(){
+    deselect(); docFull = true;
+    doc.classList.remove('ds-doc-view'); doc.classList.add('ds-doc-full');
+    post({ t:'docedit', on:true });
+    setTimeout(docFit, 150); setTimeout(docFit, 700);
+  }
+  window.__dsDocBack = function(){ if (docFull) docView(); else post({ t:'leave' }); };
   setInterval(function(){
     var ed = document.querySelector('.dd-ed');
     var pages = ed && ed.querySelector('#dde-doc .dsd-doc');
     if (pages && !docOpen) {
       docOpen = true; doc.classList.add('ds-doc-ed');
-      deselect();
+      docBars(); docView();
       // the pages are drawn in steps: fit a few times while they settle
-      [300, 1200, 2500].forEach(function(ms){ setTimeout(docFit, ms); });
-    } else if (!pages && docOpen) { docOpen = false; doc.classList.remove('ds-doc-ed'); }
+      [300, 1200, 2500, 4500].forEach(function(ms){ setTimeout(docFit, ms); });
+      docKick = 0;
+    } else if (!pages && docOpen) {
+      docOpen = false; docFull = false; doc.classList.remove('ds-doc-ed', 'ds-doc-view', 'ds-doc-full');
+      post({ t:'docedit', on:false });
+    } else if (docOpen) {
+      docBars();
+      if (!docFull && ++docKick % 2 === 0 && docTooWide()) docFit();
+    }
   }, 500);
   window.addEventListener('resize', function(){ if (docOpen) docFitSoon(); });
   window.addEventListener('orientationchange', function(){ if (docOpen) setTimeout(docFit, 400); });

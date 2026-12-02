@@ -189,6 +189,7 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
   const [editor, setEditor] = useState(false);
+  const [docEdit, setDocEdit] = useState(false);
   const [note, setNote] = useState('');
   const inject = INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode);
   const insets = useSafeAreaInsets();
@@ -205,6 +206,10 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
         ref.current?.injectJavaScript('window.__dsEdBack && window.__dsEdBack(); true;');
         return true;
       }
+      if (docEdit) {
+        ref.current?.injectJavaScript('window.__dsDocBack && window.__dsDocBack(); true;');
+        return true;
+      }
       if (canBack) {
         ref.current?.goBack();
         return true;
@@ -212,7 +217,7 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
       return false;
     });
     return () => sub.remove();
-  }, [canBack, editor, active]);
+  }, [canBack, editor, docEdit, active]);
 
   function flash(m: string) {
     setNote(m);
@@ -231,7 +236,8 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
         // the slide editor has its own top bar: hide the app's header while it is open
         setEditor(!!m.on);
         onEditor?.(!!m.on);
-      } else if (m.t === 'leave') (onLeave ? onLeave() : router.back());
+      } else if (m.t === 'docedit') setDocEdit(!!m.on);
+      else if (m.t === 'leave') (onLeave ? onLeave() : router.back());
       else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'diag') console.log('[ds-web]', m.msg);
       else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
@@ -257,6 +263,8 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
       <WebView
         textZoom={100}
         minimumFontSize={1}
+        setBuiltInZoomControls={false}
+        setDisplayZoomControls={false}
         ref={ref}
         source={{ uri: src }}
         applicationNameForUserAgent="DesignStagerApp/2.0"
