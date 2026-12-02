@@ -191,7 +191,12 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
   const [editor, setEditor] = useState(false);
   const [docEdit, setDocEdit] = useState(false);
   const [note, setNote] = useState('');
-  const inject = INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode);
+  // Runs at the very start of every page. At that moment the page may not exist yet (no <html>), so wait
+  // for it before running anything; otherwise the code fails after marking itself done and nothing is hidden.
+  const inject =
+    '(function(){ function go(){\n' +
+    INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode) +
+    '\n} if (document.documentElement) go(); else { var t = setInterval(function(){ if (document.documentElement) { clearInterval(t); go(); } }, 5); } })(); true;';
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
