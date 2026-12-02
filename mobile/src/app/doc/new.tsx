@@ -20,13 +20,13 @@ const TONES = ['Professional', 'Friendly', 'Persuasive', 'Academic', 'Simple and
 const MAX_PAGES = 20;
 
 function NewDoc() {
-  const { type } = useLocalSearchParams<{ type: string }>();
+  const { type, prompt } = useLocalSearchParams<{ type: string; prompt?: string }>();
   const t = useMemo(() => DOC_TYPES.find((x) => x.id === type) || DOC_TYPES[0], [type]);
   const nav = useNavigation();
   const { me } = useAuth();
 
   const [mode, setMode] = useState<'ai' | 'preserve'>(t.ai ? 'ai' : 'preserve');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(prompt ? String(prompt).slice(0, 3000) : '');
   const [dir, setDir] = useState('');
   const [pages, setPages] = useState(t.fixed ? 1 : Math.max(2, t.pages));
   const [lang, setLang] = useState('English');

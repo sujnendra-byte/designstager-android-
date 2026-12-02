@@ -78,6 +78,22 @@ const INJECT = `
   /* One feature per screen: the app opens a page with ?ds_mode= (AI Presentation) or ?ds_tab= (Audio studio),
      picks that mode / tab, and hides the page's other feature buttons */
   css += 'html body #dsqs .md, html body .dsaaTabs{display:none !important}';
+  /* An idea typed on the app's Home screen (?ds_prompt=…) goes into the tool's main text box */
+  (function(){
+    var m = location.search.match(/[?&]ds_prompt=([^&]*)/); if (!m) return;
+    var idea = ''; try { idea = decodeURIComponent(m[1].replace(/\\+/g, ' ')); } catch (e) { return; }
+    if (!idea) return;
+    var tries = 0, t = setInterval(function(){
+      var boxes = [].slice.call(document.querySelectorAll('.dsaaPane.on textarea, #dsp-prompt textarea, textarea'));
+      var ta = boxes.filter(function(x){ return x.offsetParent && !x.disabled && !x.readOnly; })[0];
+      if (ta) {
+        clearInterval(t);
+        var set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        set.call(ta, idea);
+        ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true }));
+      } else if (++tries > 80) clearInterval(t);
+    }, 300);
+  })();
   (function(){
     var q = location.search, mode = (q.match(/[?&]ds_mode=([a-z]+)/) || [])[1], tab = (q.match(/[?&]ds_tab=([a-z]+)/) || [])[1];
     if (!mode && !tab) return;
