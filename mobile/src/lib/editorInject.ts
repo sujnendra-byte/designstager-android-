@@ -147,6 +147,42 @@ export const EDITOR_INJECT = `
   // the phone's Back button while the editor is open: edit page -> view page -> leave
   window.__dsEdBack = function(){ if (full) view(); else post({ t:'leave' }); };
 
+  /* ---------- Slide preview: turn the phone sideways (horizontal) or back (vertical) */
+  (function(){
+    var land = false, was = false;
+    var st = document.createElement('style');
+    st.textContent =
+      '.ds-rot{display:inline-flex !important;align-items:center;gap:6px;color:#fff !important}' +
+      '.ds-rot svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+      'html.ds-land .dssp-strip{display:none !important}' +
+      'html.ds-land .dssp-top{flex-basis:44px !important}';
+    (document.head || document.documentElement).appendChild(st);
+    var ICON = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 8a9 9 0 0 1 4-4M21 16a9 9 0 0 1-4 4"/></svg>';
+    function label(b){ b.innerHTML = ICON + (land ? 'Vertical' : 'Horizontal'); }
+    function setLand(v){
+      land = v; document.documentElement.classList.toggle('ds-land', v);
+      post({ t:'orient', land: v });
+      var b = document.querySelector('.ds-rot'); if (b) label(b);
+      [200, 600, 1200].forEach(function(ms){ setTimeout(function(){ try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, ms); });
+    }
+    setInterval(function(){
+      var top = document.querySelector('.dssp-open .dssp-top');
+      if (top) {
+        was = true;
+        [].forEach.call(top.querySelectorAll('.dssp-b'), function(x){
+          if (/Thumbnails|\u26f6/.test(x.textContent)) x.style.display = land ? 'none' : '';
+        });
+        if (!top.querySelector('.ds-rot')) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'dssp-b ds-rot'; label(b);
+          b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); setLand(!land); };
+          var x = top.querySelector('.dssp-x'); top.insertBefore(b, x || null);
+        }
+      } else if (was) { was = false; if (land) setLand(false); }
+    }, 400);
+    // the phone's Back button while sideways: turn upright first
+    window.__dsPortrait = function(){ if (land) { setLand(false); return true; } return false; };
+  })();
+
   /* ---------- AI Document: VIEW page (whole pages, nothing selectable, Download / Preview / Edit design)
                 and EDIT page (all the editor's tools; Done goes back to the view page) ---------- */
   var docOpen = false, docFull = false, docFitT = 0, docKick = 0;

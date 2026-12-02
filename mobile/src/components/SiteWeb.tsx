@@ -6,6 +6,7 @@ import { WebView as RNWebView, WebViewMessageEvent } from 'react-native-webview'
 // The library's type definitions don't match this React version yet; the component itself works.
 const WebView = RNWebView as unknown as React.ComponentType<any>;
 import { router } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EDITOR_INJECT } from '../lib/editorInject';
 import { T } from './ui';
@@ -196,16 +197,28 @@ type Props = {
   onEditor?: (on: boolean) => void;
   /** the page asked to leave (editor back arrow) */
   onLeave?: () => void;
+  onLandscape?: (on: boolean) => void;
   /** only the visible page reacts to the phone's Back button */
   active?: boolean;
 };
 
-export default function SiteWeb({ path, onEditor, onLeave, active = true }: Props) {
+export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active = true }: Props) {
   const ref = useRef<any>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
   const [editor, setEditor] = useState(false);
   const [docEdit, setDocEdit] = useState(false);
+  const [land, setLand] = useState(false);
+
+  // Slide preview can be turned sideways; always come back upright when this page closes
+  async function orient(on: boolean) {
+    setLand(on);
+    onLandscape?.(on);
+    try {
+      await ScreenOrientation.lockAsync(on ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    } catch {}
+  }
+  useEffect(() => () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => null); }, []);
   const [note, setNote] = useState('');
   // Runs at the very start of every page. At that moment the page may not exist yet (no <html>), so wait
   // for it before running anything; otherwise the code fails after marking itself done and nothing is hidden.
@@ -223,6 +236,11 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
   useEffect(() => {
     if (Platform.OS !== 'android' || !active) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (land) {
+        ref.current?.injectJavaScript('window.__dsPortrait && window.__dsPortrait(); true;');
+        orient(false);
+        return true;
+      }
       if (editor) {
         ref.current?.injectJavaScript('window.__dsEdBack && window.__dsEdBack(); true;');
         return true;
@@ -238,7 +256,7 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
       return false;
     });
     return () => sub.remove();
-  }, [canBack, editor, docEdit, active]);
+  }, [canBack, editor, docEdit, active, land]);
 
   function flash(m: string) {
     setNote(m);
@@ -258,6 +276,7 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
         setEditor(!!m.on);
         onEditor?.(!!m.on);
       } else if (m.t === 'docedit') setDocEdit(!!m.on);
+      else if (m.t === 'orient') await orient(!!m.land);
       else if (m.t === 'leave') (onLeave ? onLeave() : router.back());
       else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'diag') console.log('[ds-web]', m.msg);
@@ -280,7 +299,7 @@ export default function SiteWeb({ path, onEditor, onLeave, active = true }: Prop
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: editor && onEditor ? insets.top : 0 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: editor && onEditor && !land ? insets.top : 0 }}>
       <WebView
         textZoom={100}
         minimumFontSize={1}
