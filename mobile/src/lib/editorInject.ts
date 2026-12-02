@@ -125,7 +125,7 @@ export const EDITOR_INJECT = `
     var sl = document.getElementById('dsp-ppt-main-slide');
     if (!on || full || !sl || !doc.classList.contains('ds-ed-view')) { if (sh) sh.style.display = 'none'; return; }
     if (!sh) { sh = document.createElement('div'); sh.id = 'ds-view-shield'; document.body.appendChild(sh); }
-    var r = sl.getBoundingClientRect();
+    var r = slZ.s > 1 && slZ.base ? slZ.base : sl.getBoundingClientRect();
     // another panel (Animate, Preview, Download…) open on top of the slide: step aside
     sh.style.display = 'none';
     var top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -135,7 +135,7 @@ export const EDITOR_INJECT = `
   }
   setInterval(shield, 300);
   function view(){ deselect(); full = false; doc.classList.remove('ds-ed-full'); doc.classList.add('ds-ed-view'); fitEd(); setTimeout(actH, 50); refit(); }
-  function edit(){ deselect(); full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); fitEd(); shield(); refit(); }
+  function edit(){ slReset(); deselect(); full = true; doc.classList.remove('ds-ed-view'); doc.classList.add('ds-ed-full'); fitEd(); shield(); refit(); }
   function check(){
     var ed = document.querySelector('#dsp-editor-fullscreen.dsp-open');
     if (ed && !on) { on = true; bars(); title(); view(); post({ t:'editor', on:true }); }
@@ -189,11 +189,28 @@ export const EDITOR_INJECT = `
   (function(){
     // VIEW: keep the editor's own grid; fold its top and bottom rows away, stop it above our buttons,
     // hide every tool and selection guide. (Moving the pages area itself broke the editor's guides.)
-    var c = 'html.ds-doc-view .dd-ed{grid-template-rows:0 1fr 0 !important;bottom:var(--ds-doc-act,84px) !important;height:auto !important}' +
+    var c = 'html.ds-doc-view .dd-ed{grid-template-rows:0 1fr 0 !important;top:var(--ds-doc-top,104px) !important;bottom:calc(var(--ds-doc-act,84px) + var(--ds-doc-lay,150px)) !important;height:auto !important}' +
+      /* page thumbnails along the top */
+      '#ds-doc-pages{position:fixed;left:0;right:0;top:0;height:var(--ds-doc-top,104px);z-index:2147483000;display:none;gap:10px;align-items:center;overflow-x:auto;overflow-y:hidden;' +
+      'padding:0 12px;box-sizing:border-box;background:' + BAR + ';border-bottom:1px solid ' + LINE + ';-webkit-overflow-scrolling:touch}' +
+      'html.ds-doc-view #ds-doc-pages{display:flex}' +
+      '#ds-doc-pages .th{flex:0 0 60px;height:85px;position:relative;overflow:hidden;border-radius:4px;background:#fff;border:2px solid transparent;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;box-sizing:border-box}' +
+      '#ds-doc-pages .th.on{border-color:#e7552f}' +
+      '#ds-doc-pages .th .in{position:absolute;left:0;top:0;width:794px;transform-origin:0 0;pointer-events:none}' +
+      '#ds-doc-pages .th i{position:absolute;left:3px;bottom:3px;font:700 10px Poppins,system-ui,sans-serif;font-style:normal;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:1px 5px}' +
+      /* the editor's "Designs for this document" list becomes the Layouts row under the page */
+      'html.ds-doc-view .dd-ed .dd-right{display:block !important;visibility:visible !important;position:fixed !important;left:0 !important;right:0 !important;top:auto !important;width:auto !important;' +
+      'bottom:var(--ds-doc-act,84px) !important;height:var(--ds-doc-lay,150px) !important;z-index:2147483000 !important;background:' + BAR + ' !important;border-top:1px solid ' + LINE + ' !important;' +
+      'overflow:hidden !important;padding:6px 0 0 !important;margin:0 !important;transform:none !important;box-shadow:none !important}' +
+      'html.ds-doc-view .dd-right .rtabs, html.ds-doc-view .dd-right .dd-pw-x, html.ds-doc-view #dde-pane > :not(#dde-ds){display:none !important}' +
+      'html.ds-doc-view #dde-pane{padding:0 !important;margin:0 !important;overflow:visible !important;height:auto !important}' +
+      'html.ds-doc-view #dde-pane::before{content:"Layouts";display:block;font:600 15px Poppins,system-ui,sans-serif;color:' + TXT + ';padding:2px 14px 6px}' +
+      'html.ds-doc-view #dde-ds{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;gap:10px !important;padding:0 12px 8px !important;grid-template-columns:none !important;-webkit-overflow-scrolling:touch}' +
+      'html.ds-doc-view #dde-ds > button{flex:0 0 auto !important;zoom:.6;margin:0 !important}' +
       'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot{visibility:hidden !important;overflow:hidden !important;min-height:0 !important;height:0 !important;padding:0 !important;border:0 !important}' +
       'html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock, html.ds-doc-view #dsel-keys, html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view #dde-pgb,' +
       'html.ds-doc-view #dsel-panel, html.ds-doc-view #dde-pga, html.ds-doc-view .dd-pgadd, html.ds-doc-view .dsd-cover-pic, html.ds-doc-view #dsel-ghost, html.ds-doc-view #dsel-ov{display:none !important}' +
-      'html.ds-doc-view #dde-canvas{overflow-x:hidden !important}' +
+      'html.ds-doc-view:not(.ds-doc-zoomed) #dde-canvas{overflow-x:hidden !important}' +
       'html.ds-doc-ed #dsel-keys{display:none !important}' +
       'html.ds-doc-full .dd-ed .dd-top .bk{display:none !important}' +
       '#ds-doc-shield{position:absolute;left:0;top:0;right:0;bottom:0;z-index:60;background:transparent;display:none}' +
@@ -220,7 +237,7 @@ export const EDITOR_INJECT = `
   function docCenter(){
     var z = document.getElementById('dde-zoom'), cv = document.getElementById('dde-canvas'), pg = document.querySelector('#dde-doc .dsd-doc');
     if (!z || !cv || !pg) return;
-    if (docFull) { z.style.removeProperty('transform'); return; }
+    if (docFull || doc.classList.contains('ds-doc-zoomed')) { z.style.removeProperty('transform'); return; }
     var cur = parseFloat((z.style.transform || '').replace(/[^-0-9.]/g, '')) || 0;
     var c = cv.getBoundingClientRect(), r = pg.getBoundingClientRect();
     var mid = c.left + cv.clientWidth / 2, d = mid - (r.left + r.width / 2);
@@ -267,15 +284,77 @@ export const EDITOR_INJECT = `
     }
     var act = document.getElementById('ds-doc-act');
     if (act && act.offsetHeight) doc.style.setProperty('--ds-doc-act', act.offsetHeight + 'px');
+    var cv2 = document.getElementById('dde-canvas');
+    if (cv2 && !cv2.__dsW) { cv2.__dsW = 1; cv2.addEventListener('scroll', function(){ if (!docFull) docWhere(); }, { passive: true }); }
+  }
+  /* page thumbnails: a small copy of the document, moved up to each page */
+  var thSig = '', thBusy = 0;
+  function docPages(){
+    var doc0 = document.querySelector('#dde-doc .dsd-doc'); if (!doc0) return null;
+    var H = doc0.offsetHeight, n = 0;
+    var m = ((document.querySelector('.dd-ed .dd-bot') || {}).textContent || '').match(/(\\d+)\\s*\\/\\s*(\\d+)/);
+    if (m) n = +m[2];
+    if (!n) n = Math.max(1, Math.round(H / 1180));
+    var stride = n > 1 ? (H - 1123) / (n - 1) : H;
+    return { doc: doc0, n: n, stride: stride };
+  }
+  function docThumbs(force){
+    var bar = document.getElementById('ds-doc-pages');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ds-doc-pages'; document.body.appendChild(bar);
+      bar.onclick = function(e){ var b = e.target.closest('.th'); if (b) docGo(+b.getAttribute('data-i')); }; }
+    var P = docPages(); if (!P) return;
+    var sig = P.n + ':' + P.doc.innerHTML.length;
+    if (!force && sig === thSig) return;
+    thSig = sig;
+    var sc = 56 / 794, html = '';
+    bar.innerHTML = '';
+    var src = P.doc.cloneNode(true);
+    [].forEach.call(src.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
+    src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
+    for (var i = 0; i < P.n; i++) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'th' + (i === 0 ? ' on' : ''); b.setAttribute('data-i', i);
+      var inn = document.createElement('div'); inn.className = 'in';
+      inn.style.transform = 'scale(' + sc + ') translateY(' + (-Math.round(i * P.stride)) + 'px)';
+      inn.appendChild(i === P.n - 1 ? src : src.cloneNode(true));
+      b.appendChild(inn);
+      var num = document.createElement('i'); num.textContent = i + 1; b.appendChild(num);
+      bar.appendChild(b);
+    }
+  }
+  function docGo(i){
+    var P = docPages(), cv = document.getElementById('dde-canvas'); if (!P || !cv) return;
+    var sc = P.doc.getBoundingClientRect().width / 794;
+    var top = cv.scrollTop + (P.doc.getBoundingClientRect().top - cv.getBoundingClientRect().top) + i * P.stride * sc - 8;
+    try { cv.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { cv.scrollTop = top; }
+    docMark(i);
+  }
+  function docMark(i){
+    var bs = document.querySelectorAll('#ds-doc-pages .th');
+    for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('on', k === i);
+    var b = bs[i], bar = document.getElementById('ds-doc-pages');
+    if (b && bar) { var l = b.offsetLeft - bar.clientWidth / 2 + b.offsetWidth / 2; try { bar.scrollTo({ left: l, behavior: 'smooth' }); } catch (e) { bar.scrollLeft = l; } }
+  }
+  var lastPg = 0;
+  function docWhere(){
+    var P = docPages(), cv = document.getElementById('dde-canvas'); if (!P || !cv) return;
+    var sc = P.doc.getBoundingClientRect().width / 794;
+    var y = cv.getBoundingClientRect().top + cv.clientHeight / 3 - P.doc.getBoundingClientRect().top;
+    var i = Math.max(0, Math.min(P.n - 1, Math.floor(y / (P.stride * sc))));
+    if (i !== lastPg) { lastPg = i; docMark(i); }
+  }
+  function docLayouts(){
+    // the editor's side panel opens on its DESIGN tab: that list is the Layouts row
+    var t = document.querySelector('.dd-ed .dd-right .rtabs button');
+    if (t && !t.classList.contains('on')) t.click();
   }
   function docView(){
     deselect(); docFull = false;
     doc.classList.remove('ds-doc-full'); doc.classList.add('ds-doc-view');
     post({ t:'docedit', on:false });
-    docBars(); setTimeout(docFit, 150); setTimeout(docFit, 700);
+    docBars(); docLayouts(); docThumbs(true); setTimeout(docFit, 150); setTimeout(docFit, 700);
   }
   function docEdit(){
-    deselect(); docFull = true;
+    deselect(); docFull = true; doc.classList.remove('ds-doc-zoomed');
     doc.classList.remove('ds-doc-view'); doc.classList.add('ds-doc-full');
     var zz = document.getElementById('dde-zoom'); if (zz) zz.style.removeProperty('transform');
     post({ t:'docedit', on:true });
@@ -307,11 +386,113 @@ export const EDITOR_INJECT = `
       post({ t:'docedit', on:false });
     } else if (docOpen) {
       docBars();
-      if (!docFull && ++docKick % 2 === 0 && docTooWide()) docFit();
+      if (!docFull && ++docKick % 2 === 0 && !doc.classList.contains('ds-doc-zoomed') && !pinch && docTooWide()) docFit();
+      if (!docFull && docKick % 4 === 0) { docLayouts(); docThumbs(false); }
     }
   }, 500);
   window.addEventListener('resize', function(){ if (docOpen) docFitSoon(); });
   window.addEventListener('orientationchange', function(){ if (docOpen) setTimeout(docFit, 400); });
+
+  /* ---------- Two-finger zoom: only the page / slide in the middle grows; nothing else on screen changes,
+                and two fingers never select or move anything ---------- */
+  var pinch = null, slZ = { s: 1, x: 0, y: 0, base: null }, pan = null;
+  function tdist(t){ var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy) || 1; }
+  function tmid(t){ return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 }; }
+  function inside(el, x, y){ if (!el) return false; var r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
+  function zPct(){ return parseFloat(((document.getElementById('dde-z') || {}).textContent || '').replace(/[^0-9.]/g, '')) || 0; }
+  function zBtn(t){ return document.querySelector('.dd-ed .dd-pill button[title="' + t + '"]'); }
+  function slApply(sl){
+    sl.style.transformOrigin = '0 0';
+    sl.style.transform = slZ.s > 1 ? 'translate(' + slZ.x + 'px,' + slZ.y + 'px) scale(' + slZ.s + ')' : '';
+    if (sl.parentElement) sl.parentElement.style.overflow = slZ.s > 1 ? 'hidden' : '';
+  }
+  function slClamp(){
+    var b = slZ.base; if (!b) return;
+    var minX = b.width - b.width * slZ.s, minY = b.height - b.height * slZ.s;
+    slZ.x = Math.min(0, Math.max(minX, slZ.x)); slZ.y = Math.min(0, Math.max(minY, slZ.y));
+  }
+  function slReset(){ var sl = document.getElementById('dsp-ppt-main-slide'); slZ = { s: 1, x: 0, y: 0, base: null }; if (sl) slApply(sl); }
+  document.addEventListener('touchstart', function(e){
+    var t = e.touches;
+    if (t.length === 1 && slZ.s > 1 && on && !full) {
+      var sh = document.getElementById('ds-view-shield');
+      if (sh && inside(sh, t[0].clientX, t[0].clientY)) { pan = { x: t[0].clientX, y: t[0].clientY, ox: slZ.x, oy: slZ.y }; }
+      return;
+    }
+    if (t.length !== 2) return;
+    var m = tmid(t);
+    var cv = document.getElementById('dde-canvas'), sl = document.getElementById('dsp-ppt-main-slide');
+    if (docOpen && cv && inside(cv, m.x, m.y)) {
+      var pg = document.querySelector('#dde-doc .dsd-doc'), r = pg.getBoundingClientRect();
+      pinch = { k: 'doc', d0: tdist(t), m: m, p0: zPct(), r: 1, fx: (m.x - r.left) / r.width, fy: (m.y - r.top) / r.height };
+    } else if (on && !full && sl && inside(sl.parentElement || sl, m.x, m.y)) {
+      if (!slZ.base) { var tr = sl.style.transform; sl.style.transform = ''; slZ.base = sl.getBoundingClientRect(); sl.style.transform = tr; }
+      pinch = { k: 'slide', d0: tdist(t), m: m, s0: slZ.s, x0: slZ.x, y0: slZ.y };
+    } else if (on && full && sl && inside(sl.parentElement || sl, m.x, m.y)) {
+      pinch = { k: 'none' };   // edit page: two fingers on the slide do nothing (no selecting, no moving)
+    } else return;
+    pan = null;
+    e.stopPropagation(); e.preventDefault();
+    deselect();
+  }, { capture: true, passive: false });
+  document.addEventListener('touchmove', function(e){
+    if (pan && e.touches.length === 1) {
+      var sl0 = document.getElementById('dsp-ppt-main-slide'); if (!sl0) return;
+      slZ.x = pan.ox + (e.touches[0].clientX - pan.x); slZ.y = pan.oy + (e.touches[0].clientY - pan.y);
+      slClamp(); slApply(sl0); e.stopPropagation(); e.preventDefault(); return;
+    }
+    if (!pinch) return;
+    e.stopPropagation(); e.preventDefault();
+    if (e.touches.length < 2 || pinch.k === 'none') return;
+    var r = tdist(e.touches) / pinch.d0;
+    if (pinch.k === 'doc') {
+      // live preview while the fingers move; the real zoom is set when they lift
+      pinch.r = Math.max(0.5, Math.min(4, r));
+      var z = document.getElementById('dde-zoom');
+      if (z) { var zr = z.getBoundingClientRect(); z.style.transformOrigin = (pinch.m.x - zr.left) + 'px ' + (pinch.m.y - zr.top) + 'px'; z.style.transform = 'scale(' + pinch.r + ')'; }
+    } else {
+      var sl = document.getElementById('dsp-ppt-main-slide'), b = slZ.base; if (!sl || !b) return;
+      var ns = Math.max(1, Math.min(4, pinch.s0 * r));
+      // keep the point between the fingers still
+      var px = pinch.m.x - b.left, py = pinch.m.y - b.top;
+      slZ.x = px - (px - pinch.x0) * ns / pinch.s0; slZ.y = py - (py - pinch.y0) * ns / pinch.s0; slZ.s = ns;
+      slClamp(); slApply(sl);
+    }
+  }, { capture: true, passive: false });
+  function pinchEnd(e){
+    if (pan && e.touches.length === 0) { pan = null; return; }
+    if (!pinch) return;
+    e.stopPropagation(); if (e.cancelable) e.preventDefault();
+    if (e.touches.length > 0) return;      // wait for the last finger
+    var P = pinch; pinch = null;
+    if (P.k === 'slide') { if (slZ.s < 1.05) slReset(); setTimeout(deselect, 30); return; }
+    if (P.k !== 'doc') { setTimeout(deselect, 30); return; }
+    var z = document.getElementById('dde-zoom'); if (z) { z.style.removeProperty('transform-origin'); z.style.removeProperty('transform'); }
+    var steps = Math.round(Math.log(P.r) / Math.log(1.2));
+    if (P.r < 1 && doc.classList.contains('ds-doc-zoomed') && steps <= -1 && P.p0 / Math.pow(1.2, -steps) <= 45) steps = -99;
+    if (steps <= -99 || (P.r < 1 && !doc.classList.contains('ds-doc-zoomed'))) {
+      doc.classList.remove('ds-doc-zoomed'); docFit(); setTimeout(deselect, 30); return;   // back to the whole page
+    }
+    if (!steps) { if (!docFull) docCenter(); setTimeout(deselect, 30); return; }
+    var b = zBtn(steps > 0 ? 'Zoom in' : 'Zoom out');
+    for (var i = 0; i < Math.min(8, Math.abs(steps)); i++) if (b) b.click();
+    doc.classList.add('ds-doc-zoomed');
+    if (z) z.style.removeProperty('transform');
+    // keep the spot between the fingers where it was
+    setTimeout(function(){
+      var cv = document.getElementById('dde-canvas'), pg = document.querySelector('#dde-doc .dsd-doc'); if (!cv || !pg) return;
+      var r2 = pg.getBoundingClientRect();
+      cv.scrollLeft += (r2.left + P.fx * r2.width) - P.m.x;
+      cv.scrollTop += (r2.top + P.fy * r2.height) - P.m.y;
+      deselect();
+    }, 120);
+  }
+  document.addEventListener('touchend', pinchEnd, { capture: true, passive: false });
+  document.addEventListener('touchcancel', pinchEnd, { capture: true, passive: false });
+  // the editor uses pointer/mouse events too: while two fingers are down they go nowhere
+  ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click'].forEach(function(n){
+    document.addEventListener(n, function(e){ if (pinch || (pan && n !== 'click')) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, true);
+  });
 
   /* ---------- Slide animations panel ---------- */
   function vis(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
