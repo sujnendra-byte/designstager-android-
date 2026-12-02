@@ -1,12 +1,12 @@
 // AI Document — step 3: write the document (same steps as the website), save it, then open it.
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, T } from '../../components/ui';
 import { openWeb } from '../../components/Cards';
 import { DOC_TYPES } from '../../lib/docTypes';
-import { docFinish, docSection, docStart, saveDoc } from '../../lib/api';
+import { deleteDoc, docFinish, docSection, docStart, getMyDocs, saveDoc, SavedDoc } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { C } from '../../lib/theme';
 import { withTabs } from '../../components/BottomTabs';
@@ -27,6 +27,11 @@ function Generate() {
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const running = useRef(true);
+  // the website keeps a limited number of saved documents; when it is full, delete one here and carry on
+  const [full, setFull] = useState<SavedDoc[] | null>(null);
+  const [fullMsg, setFullMsg] = useState('');
+  const [deleting, setDeleting] = useState(0);
+  const pending = useRef<any>(null); // a finished document still waiting to be saved
   const started = useRef(false);
 
   // no going back while the document is being written (credits are already reserved)
@@ -113,22 +118,95 @@ function Generate() {
       setFrac(0.9);
       const fin = await docFinish(job).catch(() => null);
       if (fin?.refund) setNote(`${fin.refund} credits were refunded for the part that could not be written.`);
-      const saved = await saveDoc(doc);
-      running.current = false;
-      setFrac(1);
-      setStep(3);
-      refresh();
-      // open the finished document in the designer
-      setTimeout(() => {
-        router.back();
-        openWeb(`/ai-document/?doc=${saved.doc_id}`, doc.title || t.name);
-      }, 700);
+      pending.current = doc;
+      await saveAndOpen(doc);
     } catch (e: any) {
       running.current = false;
+      if (isFull(e)) return showFull(e);
       if (job) docFinish(job).catch(() => null);
       refresh();
       setErr(e?.message || 'Something went wrong. Your credits were refunded for anything that was not written.');
     }
+  }
+
+  async function saveAndOpen(doc: any) {
+    const saved = await saveDoc(doc);
+    pending.current = null;
+    running.current = false;
+    setFrac(1);
+    setStep(3);
+    refresh();
+    // open the finished document in the designer
+    setTimeout(() => {
+      router.back();
+      openWeb(`/ai-document/?doc=${saved.doc_id}`, doc.title || t.name);
+    }, 700);
+  }
+
+  function isFull(e: any) {
+    const d = e?.data || {};
+    return e?.message === 'saved_full' || d.code === 'saved_full' || d.error === 'saved_full';
+  }
+
+  async function showFull(e: any) {
+    const d = e?.data || {};
+    const lim = Number(d.limit || d.max || 0);
+    setFullMsg(
+      (lim ? `Your plan keeps up to ${lim} saved documents and that space is full.` : 'Your saved documents space is full.') +
+        ' Delete one below and your new document will carry on automatically.'
+    );
+    setFull([]);
+    try {
+      let all: SavedDoc[] = [];
+      let off = 0;
+      for (let i = 0; i < 5; i++) {
+        const r = await getMyDocs(off);
+        all = all.concat(r.docs || []);
+        if (!r.next_offset || all.length >= r.total) break;
+        off = r.next_offset;
+      }
+      setFull(all);
+    } catch {
+      setFull([]);
+    }
+  }
+
+  function askDelete(d: SavedDoc) {
+    Alert.alert('Delete document?', `"${d.title || 'Untitled'}" will be deleted permanently. This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          setDeleting(d.id);
+          try {
+            await deleteDoc(d.id);
+          } catch (e: any) {
+            setDeleting(0);
+            Alert.alert('Delete', e?.message || 'Could not delete. Please try again.');
+            return;
+          }
+          setDeleting(0);
+          // space made: carry on with the new document
+          setFull(null);
+          setErr('');
+          running.current = true;
+          if (pending.current) {
+            setStep(2);
+            saveAndOpen(pending.current).catch((x: any) => {
+              running.current = false;
+              if (isFull(x)) showFull(x);
+              else setErr(x?.message || 'Could not save the document.');
+            });
+          } else {
+            setStep(0);
+            setFrac(0.03);
+            setSections([]);
+            run();
+          }
+        },
+      },
+    ]);
   }
 
   return (
@@ -181,6 +259,40 @@ function Generate() {
         <T size={13} color={C.sub} style={{ marginTop: 14 }}>
           {note}
         </T>
+      ) : null}
+
+      {full ? (
+        <Card style={{ padding: 14, marginTop: 18, borderWidth: 1, borderColor: C.orange }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="folder-open-outline" size={20} color={C.orange} />
+            <T w="bold" size={15}>Saved documents are full</T>
+          </View>
+          <T size={13} color={C.sub} style={{ marginTop: 6, marginBottom: 8 }}>
+            {fullMsg}
+          </T>
+          {!full.length ? (
+            <ActivityIndicator color={C.orange} style={{ marginVertical: 14 }} />
+          ) : (
+            full.map((d) => (
+              <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line }}>
+                <Ionicons name="document-text-outline" size={18} color="#2f6fe7" />
+                <View style={{ flex: 1, marginHorizontal: 10 }}>
+                  <T w="medium" size={13.5} numberOfLines={1}>{d.title || 'Untitled'}</T>
+                  {d.updated ? <T size={11.5} color={C.sub}>{new Date(d.updated < 1e12 ? d.updated * 1000 : d.updated).toLocaleDateString()}</T> : null}
+                </View>
+                <Pressable
+                  hitSlop={8}
+                  disabled={!!deleting}
+                  onPress={() => askDelete(d)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#fde8e8' }}>
+                  {deleting === d.id ? <ActivityIndicator size="small" color="#dc2626" /> : <Ionicons name="trash-outline" size={15} color="#dc2626" />}
+                  <T w="medium" size={12.5} color="#dc2626">Delete</T>
+                </Pressable>
+              </View>
+            ))
+          )}
+          <Button title="Cancel" kind="dark" onPress={() => router.back()} style={{ marginTop: 12 }} />
+        </Card>
       ) : null}
 
       {err ? (

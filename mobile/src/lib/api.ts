@@ -192,6 +192,8 @@ export const docStart = (body: any) => api<DocStart>('ds/v1/doc-start', { body }
 export const docSection = (job: string, index: number) => api<{ blocks: any[] }>('ds/v1/doc-section', { body: { job, index } });
 export const docFinish = (job: string) => api<{ refund?: number; credits_balance?: number }>('ds/v1/doc-finish', { body: { job } });
 export const saveDoc = (doc: any, id = 0) => api<{ doc_id: number }>('ds/v1/save-doc', { body: { doc_id: id, doc } });
+export const deleteDoc = (id: number) => api<any>('ds/v1/delete-doc', { body: { doc_id: id } });
+export const deletePpt = (id: number | string) => api<any>('ds/v1/delete-ppt', { body: { ppt_id: id } });
 export type SavedDoc = { id: number; title: string; updated: number; type?: string; pages?: number };
 export const getMyDocs = (offset = 0) =>
   api<{ docs: SavedDoc[]; total: number; next_offset: number }>('ds/v1/my-docs', { query: { offset, limit: 20 } });

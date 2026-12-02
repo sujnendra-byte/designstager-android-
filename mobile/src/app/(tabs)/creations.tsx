@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Header from '../../components/Header';
 import { DeckCard, timeAgo } from '../../components/Cards';
 import { Card, Chip, Empty, Loading, T } from '../../components/ui';
-import { AiImage, Draft, getMyAudio, getMyDocs, getMyImages, getMyPpts, getMyVideos, MediaItem, SavedDoc } from '../../lib/api';
+import { AiImage, deleteDoc, deletePpt, Draft, getMyAudio, getMyDocs, getMyImages, getMyPpts, getMyVideos, MediaItem, SavedDoc } from '../../lib/api';
 import { openWeb } from '../../components/Cards';
 import { DOC_TYPES } from '../../lib/docTypes';
 import { downloadAndShare } from '../../lib/download';
@@ -74,12 +74,33 @@ export default function Creations() {
     load(0);
   }, [load]);
 
+  // delete a saved presentation or document (asks first; the website removes it for good)
+  function askDelete(item: any, what: 'presentation' | 'document') {
+    Alert.alert(`Delete ${what}?`, `"${item.title || 'Untitled'}" will be deleted permanently. This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            if (what === 'presentation') await deletePpt(item.id);
+            else await deleteDoc(item.id);
+            setRows((prev) => prev.filter((r) => r.id !== item.id));
+            setTotal((n) => Math.max(0, n - 1));
+          } catch (e: any) {
+            Alert.alert('Delete', e?.message || 'Could not delete. Please try again.');
+          }
+        },
+      },
+    ]);
+  }
+
   const pad = 16;
   const cols = kind === 'img' ? 3 : kind === 'ppt' ? 2 : 1;
   const colW = (width - pad * 2 - (cols - 1) * 10) / cols;
 
   const render = ({ item }: { item: any }) => {
-    if (kind === 'ppt') return <DeckCard d={item as Draft} width={colW} />;
+    if (kind === 'ppt') return <DeckCard d={item as Draft} width={colW} onDelete={() => askDelete(item, 'presentation')} />;
     if (kind === 'doc') {
       const d = item as SavedDoc;
       const typeName = DOC_TYPES.find((x) => x.id === d.type)?.name || 'Document';
@@ -96,7 +117,12 @@ export default function Creations() {
               {[typeName, d.updated ? timeAgo(d.updated) : ''].filter(Boolean).join(' · ')}
             </T>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={C.sub} />
+          <Pressable
+            hitSlop={10}
+            onPress={() => askDelete(d, 'document')}
+            style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="trash-outline" size={19} color="#dc2626" />
+          </Pressable>
         </Card>
       );
     }

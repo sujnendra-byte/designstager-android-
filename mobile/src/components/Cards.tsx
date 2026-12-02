@@ -33,7 +33,7 @@ export function openDeck(d: Draft) {
   openWeb(`/ai-presentation/?ds_load_ppt=${encodeURIComponent(d.id)}`, d.title || 'Presentation');
 }
 
-export function DeckCard({ d, width }: { d: Draft; width: number }) {
+export function DeckCard({ d, width, onDelete }: { d: Draft; width: number; onDelete?: () => void }) {
   const img = d.first_slide?.image_data;
   return (
     <Card style={{ width, marginBottom: 14, overflow: 'hidden' }} onPress={() => openDeck(d)}>
@@ -54,6 +54,14 @@ export function DeckCard({ d, width }: { d: Draft; width: number }) {
           {d.slides_count} slides · {timeAgo(d.updated)}
         </T>
       </View>
+      {onDelete ? (
+        <Pressable
+          hitSlop={8}
+          onPress={onDelete}
+          style={{ position: 'absolute', top: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="trash-outline" size={15} color="#fff" />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }

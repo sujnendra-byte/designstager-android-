@@ -124,7 +124,7 @@ export default function Home() {
                   </View>
                   <View style={{ marginTop: 14 }}>
                     <T w="medium" size={14} numberOfLines={2}>{d.title || 'Document'}</T>
-                    <T size={12} color={C.sub}>{[d.pages ? `${d.pages} pages` : '', d.updated ? timeAgo(new Date(d.updated * 1000).toISOString()) : ''].filter(Boolean).join(' · ')}</T>
+                    <T size={12} color={C.sub}>{[d.pages ? `${d.pages} pages` : '', d.updated ? timeAgo(d.updated) : ''].filter(Boolean).join(' · ')}</T>
                   </View>
                 </Card>
               ))}
