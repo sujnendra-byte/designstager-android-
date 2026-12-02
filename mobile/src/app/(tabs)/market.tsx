@@ -177,12 +177,12 @@ export default function Market() {
             </View>
 
             {seg === 'visual' ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginTop: 12 }}>
                 <Chip label="All" on={!main} onPress={() => { setMain(''); setSub(''); }} />
                 {mains.map((c) => (
                   <Chip key={c.id} label={c.name} on={main === c.slug} onPress={() => { setMain(c.slug); setSub(''); }} />
                 ))}
-              </ScrollView>
+              </View>
             ) : null}
 
             {subs.length ? (

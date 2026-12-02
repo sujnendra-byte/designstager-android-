@@ -137,11 +137,12 @@ export default function Creations() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Header title="My Creations" />
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingVertical: 12 }}>
+        {/* all five kinds visible at once (they wrap), so Audio and Videos are never hidden off the edge */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, paddingHorizontal: pad, paddingVertical: 12 }}>
           {KINDS.map((k) => (
             <Chip key={k.k} label={k.label} on={kind === k.k} onPress={() => setKind(k.k)} />
           ))}
-        </ScrollView>
+        </View>
       </View>
       <FlatList
         key={kind}
