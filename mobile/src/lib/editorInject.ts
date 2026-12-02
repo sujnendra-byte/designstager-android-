@@ -325,8 +325,8 @@ export const EDITOR_INJECT = `
     var P = docPages(), cv = document.getElementById('dde-canvas'); if (!P || !cv) return;
     var sc = P.doc.getBoundingClientRect().width / 794;
     var top = cv.scrollTop + (P.doc.getBoundingClientRect().top - cv.getBoundingClientRect().top) + i * P.stride * sc - 8;
-    try { cv.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { cv.scrollTop = top; }
-    docMark(i);
+    cv.scrollTop = top;   // straight there (a smooth scroll gets cut short by the editor)
+    lastPg = i; docMark(i);
   }
   function docMark(i){
     var bs = document.querySelectorAll('#ds-doc-pages .th');
