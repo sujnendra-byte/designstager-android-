@@ -206,6 +206,26 @@ export const EDITOR_INJECT = `
       'html.ds-doc-view #dde-pane{padding:0 !important;margin:0 !important;overflow:visible !important;height:auto !important}' +
       'html.ds-doc-view #dde-pane::before{content:"Layouts";display:block;font:600 15px Poppins,system-ui,sans-serif;color:' + TXT + ';padding:2px 14px 6px}' +
       'html.ds-doc-view #dde-ds{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;gap:10px !important;padding:0 12px 8px !important;grid-template-columns:none !important;-webkit-overflow-scrolling:touch}' +
+      /* VIEW: the editor itself stays out of sight (its pages are copied into the app's own view) */
+      'html.ds-doc-view .dd-ed{visibility:hidden !important}' +
+      'html.ds-doc-view .dd-ed .dd-right, html.ds-doc-view .dd-ed .dd-right *{visibility:visible !important}' +
+      'html.ds-doc-view .dd-ed .dd-right .rtabs, html.ds-doc-view .dd-ed .dd-right .rtabs *{visibility:hidden !important}' +
+      '#ds-doc-one{position:fixed;left:0;right:0;top:var(--ds-doc-top,104px);bottom:calc(var(--ds-doc-act,84px) + var(--ds-doc-lay,150px));z-index:2147483000;display:none;' +
+      'align-items:center;justify-content:center;overflow:hidden;background:' + BG + ';touch-action:none}' +
+      'html.ds-doc-view #ds-doc-one{display:flex}' +
+      '.ds-pg{position:relative;overflow:hidden;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.25);flex:0 0 auto}' +
+      '.ds-pg .in{position:absolute;left:0;top:0;width:794px;transform-origin:0 0;pointer-events:none}' +
+      '#ds-doc-one .ds-pg{transform-origin:0 0;will-change:transform}' +
+      '#ds-doc-one .nav{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font:600 11px Poppins,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:999px;padding:3px 10px;pointer-events:none}' +
+      /* the app's own full-screen preview */
+      '#ds-doc-pv{position:fixed;inset:0;z-index:2147483600;background:#0b0f1e;display:none;flex-direction:column;font-family:Poppins,system-ui,sans-serif;touch-action:none}' +
+      '#ds-doc-pv.open{display:flex}' +
+      '#ds-doc-pv .bar{flex:0 0 52px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff}' +
+      '#ds-doc-pv .bar .c{flex:1;font:600 13px Poppins,system-ui,sans-serif;color:#cfd3e3}' +
+      '#ds-doc-pv .bar button{height:36px;min-width:36px;padding:0 12px;border:1px solid #2b3140;border-radius:9px;background:#161a23;color:#fff;font:600 12px Poppins,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px}' +
+      '#ds-doc-pv .bar button.x{background:#dc2626;border-color:#dc2626}' +
+      '#ds-doc-pv .bar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+      '#ds-doc-pv .st{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}' +
       'html.ds-doc-view #dde-ds > button{flex:0 0 150px !important;width:150px !important;max-width:none !important;zoom:.6;margin:0 !important}' +
       'html.ds-doc-view .dd-ed .dd-top, html.ds-doc-view .dd-ed .dd-bot{visibility:hidden !important;overflow:hidden !important;min-height:0 !important;height:0 !important;padding:0 !important;border:0 !important}' +
       'html.ds-doc-view #dsel-bar, html.ds-doc-view #dsel-dock, html.ds-doc-view #dsel-keys, html.ds-doc-view #dde-pgb,' +
@@ -267,7 +287,7 @@ export const EDITOR_INJECT = `
         var b = e.target.closest('button'); if (!b) return;
         var k = b.getAttribute('data-a');
         if (k === 'dl') { var d = docTopBtn(/download/i); if (d) d.click(); }
-        else if (k === 'pv') { var p = docTopBtn(/preview/i); if (p) p.click(); }
+        else if (k === 'pv') docPreview();
         else docEdit();
       };
       document.body.appendChild(a);
@@ -301,18 +321,18 @@ export const EDITOR_INJECT = `
   function docThumbs(force){
     var bar = document.getElementById('ds-doc-pages');
     if (!bar) { bar = document.createElement('div'); bar.id = 'ds-doc-pages'; document.body.appendChild(bar);
-      bar.onclick = function(e){ var b = e.target.closest('.th'); if (b) docGo(+b.getAttribute('data-i')); }; }
+      bar.onclick = function(e){ var b = e.target.closest('.th'); if (b) docPick(+b.getAttribute('data-i')); }; }
     var P = docPages(); if (!P) return;
     var sig = P.n + ':' + P.doc.innerHTML.length;
     if (!force && sig === thSig) return;
-    thSig = sig;
+    thSig = sig; setTimeout(function(){ docOne(true); }, 50);
     var sc = 56 / 794, html = '';
     bar.innerHTML = '';
     var src = P.doc.cloneNode(true);
     [].forEach.call(src.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
     src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
     for (var i = 0; i < P.n; i++) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'th' + (i === 0 ? ' on' : ''); b.setAttribute('data-i', i);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'th' + (i === curPg ? ' on' : ''); b.setAttribute('data-i', i);
       var inn = document.createElement('div'); inn.className = 'in';
       inn.style.transform = 'scale(' + sc + ') translateY(' + (-Math.round(i * P.stride)) + 'px)';
       inn.appendChild(i === P.n - 1 ? src : src.cloneNode(true));
@@ -342,6 +362,117 @@ export const EDITOR_INJECT = `
     var i = Math.max(0, Math.min(P.n - 1, Math.floor(y / (P.stride * sc))));
     if (i !== lastPg) { lastPg = i; docMark(i); }
   }
+  // a copy of page i of the document at size w x h (nothing in it can be touched)
+  function pageCopy(i, w){
+    var P = docPages(); if (!P) return null;
+    var sc = w / 794;
+    var box = document.createElement('div'); box.className = 'ds-pg';
+    box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(1123 * sc) + 'px';
+    var inn = document.createElement('div'); inn.className = 'in';
+    inn.style.transform = 'scale(' + sc + ') translateY(' + (-Math.round(i * P.stride)) + 'px)';
+    var src = P.doc.cloneNode(true);
+    [].forEach.call(src.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
+    src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
+    inn.appendChild(src); box.appendChild(inn);
+    return box;
+  }
+  var curPg = 0, oneSig = '', oneZ = { s: 1, x: 0, y: 0 };
+  function docOne(force){
+    var host = document.getElementById('ds-doc-one');
+    if (!host) { host = document.createElement('div'); host.id = 'ds-doc-one'; document.body.appendChild(host); oneTouch(host); }
+    var P = docPages(); if (!P) return;
+    if (curPg > P.n - 1) curPg = P.n - 1;
+    var hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh) return;
+    var sig = curPg + ':' + hw + 'x' + hh + ':' + thSig;
+    if (!force && sig === oneSig) return;
+    oneSig = sig;
+    var w = Math.min(hw - 24, (hh - 20) * 794 / 1123);
+    var pg = pageCopy(curPg, w); if (!pg) return;
+    host.innerHTML = ''; host.appendChild(pg);
+    var nv = document.createElement('div'); nv.className = 'nav'; nv.textContent = (curPg + 1) + ' / ' + P.n; host.appendChild(nv);
+    oneZ = { s: 1, x: 0, y: 0 };
+  }
+  function docPick(i){
+    var P = docPages(); if (!P) return;
+    curPg = Math.max(0, Math.min(P.n - 1, i)); docMark(curPg); docOne(true);
+  }
+  // centre page: swipe for the next / previous page, two fingers zoom this page only, one finger moves a zoomed page
+  function oneTouch(host){
+    var g = null;
+    function pg(){ return host.querySelector('.ds-pg'); }
+    function apply(){ var p = pg(); if (p) p.style.transform = oneZ.s > 1 ? 'translate(' + oneZ.x + 'px,' + oneZ.y + 'px) scale(' + oneZ.s + ')' : ''; }
+    function clamp(){ var p = pg(); if (!p) return; var w = p.offsetWidth, h = p.offsetHeight;
+      oneZ.x = Math.min(0, Math.max(w - w * oneZ.s, oneZ.x)); oneZ.y = Math.min(0, Math.max(h - h * oneZ.s, oneZ.y)); }
+    host.addEventListener('touchstart', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var t = e.touches, p = pg(); if (!p) return;
+      var r = p.getBoundingClientRect(), base = { left: r.left - oneZ.x, top: r.top - oneZ.y };
+      if (t.length >= 2) g = { k: 'z', d0: tdist(t), m: tmid(t), s0: oneZ.s, x0: oneZ.x, y0: oneZ.y, b: base };
+      else g = { k: oneZ.s > 1 ? 'pan' : 'swipe', x: t[0].clientX, y: t[0].clientY, ox: oneZ.x, oy: oneZ.y };
+    }, { passive: false });
+    host.addEventListener('touchmove', function(e){
+      e.preventDefault(); e.stopPropagation(); if (!g) return;
+      var t = e.touches;
+      if (g.k === 'z' && t.length >= 2) {
+        var ns = Math.max(1, Math.min(4, g.s0 * tdist(t) / g.d0));
+        var px = g.m.x - g.b.left, py = g.m.y - g.b.top;
+        oneZ.x = px - (px - g.x0) * ns / g.s0; oneZ.y = py - (py - g.y0) * ns / g.s0; oneZ.s = ns; clamp(); apply();
+      } else if (g.k === 'pan' && t.length === 1) {
+        oneZ.x = g.ox + t[0].clientX - g.x; oneZ.y = g.oy + t[0].clientY - g.y; clamp(); apply();
+      }
+    }, { passive: false });
+    host.addEventListener('touchend', function(e){
+      e.preventDefault(); e.stopPropagation(); if (!g || e.touches.length) return;
+      if (g.k === 'z' && oneZ.s < 1.05) { oneZ = { s: 1, x: 0, y: 0 }; apply(); }
+      if (g.k === 'swipe') {
+        var ct = e.changedTouches[0], dx = ct.clientX - g.x, dy = ct.clientY - g.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) docPick(curPg + (dx < 0 ? 1 : -1));
+      }
+      g = null;
+    }, { passive: false });
+  }
+  // Preview: the pages full screen, arrows, and turning the phone sideways
+  var pvLand = false;
+  function docPreview(){
+    var pv = document.getElementById('ds-doc-pv');
+    var ROT = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 8a9 9 0 0 1 4-4M21 16a9 9 0 0 1-4 4"/></svg>';
+    if (!pv) {
+      pv = document.createElement('div'); pv.id = 'ds-doc-pv';
+      pv.innerHTML = '<div class="bar"><span class="c"></span><button data-a="p">\u2039</button><button data-a="n">\u203a</button>' +
+        '<button data-a="r" class="r"></button><button data-a="x" class="x">\u2715 Exit</button></div><div class="st"></div>';
+      document.body.appendChild(pv);
+      pv.querySelector('.bar').onclick = function(e){
+        var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
+        if (a === 'p') pvShow(curPg - 1); else if (a === 'n') pvShow(curPg + 1);
+        else if (a === 'r') { pvLand = !pvLand; post({ t:'orient', land: pvLand }); pvLabel(); setTimeout(function(){ pvShow(curPg); }, 500); setTimeout(function(){ pvShow(curPg); }, 1200); }
+        else pvClose();
+      };
+      var sx = 0, sy = 0;
+      pv.querySelector('.st').addEventListener('touchstart', function(e){ e.preventDefault(); sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: false });
+      pv.querySelector('.st').addEventListener('touchend', function(e){ e.preventDefault(); var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) pvShow(curPg + (dx < 0 ? 1 : -1)); }, { passive: false });
+      window.addEventListener('resize', function(){ if (pv.classList.contains('open')) setTimeout(function(){ pvShow(curPg); }, 150); });
+      function pvLabel(){ pv.querySelector('.r').innerHTML = ROT + (pvLand ? 'Vertical' : 'Horizontal'); }
+      pv.__label = pvLabel;
+    }
+    pv.__label(); pv.classList.add('open'); post({ t:'docpreview', on:true }); pvShow(curPg);
+  }
+  function pvShow(i){
+    var pv = document.getElementById('ds-doc-pv'), P = docPages(); if (!pv || !P) return;
+    curPg = Math.max(0, Math.min(P.n - 1, i));
+    var st = pv.querySelector('.st'), w = Math.min(st.clientWidth - 16, (st.clientHeight - 16) * 794 / 1123);
+    var pg = pageCopy(curPg, w); st.innerHTML = ''; if (pg) st.appendChild(pg);
+    pv.querySelector('.c').textContent = 'Page ' + (curPg + 1) + ' of ' + P.n;
+    docMark(curPg); oneSig = '';
+  }
+  function pvClose(){
+    var pv = document.getElementById('ds-doc-pv'); if (!pv) return;
+    pv.classList.remove('open');
+    if (pvLand) { pvLand = false; post({ t:'orient', land: false }); }
+    post({ t:'docpreview', on:false });
+    setTimeout(function(){ docOne(true); }, 400);
+  }
+  window.__dsDocPvBack = function(){ var pv = document.getElementById('ds-doc-pv'); if (pv && pv.classList.contains('open')) { pvClose(); return true; } return false; };
   function docLayouts(){
     // the editor's side panel opens on its DESIGN tab: that list is the Layouts row
     var t = document.querySelector('.dd-ed .dd-right .rtabs button');
@@ -351,7 +482,8 @@ export const EDITOR_INJECT = `
     deselect(); docFull = false;
     doc.classList.remove('ds-doc-full'); doc.classList.add('ds-doc-view');
     post({ t:'docedit', on:false });
-    docBars(); docLayouts(); docThumbs(true); setTimeout(docFit, 150); setTimeout(docFit, 700);
+    docBars(); docLayouts(); docThumbs(true); docOne(true); setTimeout(docFit, 150); setTimeout(docFit, 700);
+    [400, 1500, 3000].forEach(function(ms){ setTimeout(function(){ docThumbs(false); docOne(false); }, ms); });
   }
   function docEdit(){
     deselect(); docFull = true; doc.classList.remove('ds-doc-zoomed');
@@ -361,17 +493,6 @@ export const EDITOR_INJECT = `
     setTimeout(docFit, 150); setTimeout(docFit, 700);
   }
   window.__dsDocBack = function(){ if (docFull) docView(); else post({ t:'leave' }); };
-  // TEMPORARY test line: shows on the phone what the document page script sees (removed after testing)
-  var docDiagN = 0;
-  setInterval(function(){
-    if (!/ai-document/.test(location.pathname) || ++docDiagN > 40) return;
-    var ed = document.querySelector('.dd-ed'), pg = document.querySelector('#dde-doc .dsd-doc'), act = document.getElementById('ds-doc-act');
-    var cv = document.getElementById('dde-canvas'), r = pg && pg.getBoundingClientRect();
-    var fb = document.querySelector('.dd-ed .dd-pill button[title="Fit width"]');
-    post({ t:'dbg', msg: 'w' + innerWidth + 'x' + innerHeight + ' ed' + (ed ? 1 : 0) + ' pg' + (pg ? Math.round(r.left) + '-' + Math.round(r.right) : 0) +
-      ' cv' + (cv ? cv.clientWidth : '-') + ' fit' + (fb ? 1 : 0) + ' act' + (act ? getComputedStyle(act).display + '/' + act.offsetHeight + (act.getAttribute('data-ds-hidden') ? 'HID' : '') : 0) +
-      ' cls:' + doc.className.replace(/ds-light|mode-light|theme-base/g, '').trim() + ' open' + (docOpen ? 1 : 0) + ' z' + ((document.getElementById('dde-z') || {}).textContent || '') });
-  }, 1500);
   setInterval(function(){
     var ed = document.querySelector('.dd-ed');
     var pages = ed && ed.querySelector('#dde-doc .dsd-doc');
@@ -388,6 +509,7 @@ export const EDITOR_INJECT = `
       docBars();
       if (!docFull && ++docKick % 2 === 0 && !doc.classList.contains('ds-doc-zoomed') && !pinch && docTooWide()) docFit();
       if (!docFull && docKick % 4 === 0) { docLayouts(); docThumbs(false); }
+      if (!docFull) docOne(false);
     }
   }, 500);
   window.addEventListener('resize', function(){ if (docOpen) docFitSoon(); });
@@ -422,7 +544,7 @@ export const EDITOR_INJECT = `
     if (t.length !== 2) return;
     var m = tmid(t);
     var cv = document.getElementById('dde-canvas'), sl = document.getElementById('dsp-ppt-main-slide');
-    if (docOpen && cv && inside(cv, m.x, m.y)) {
+    if (docOpen && docFull && cv && inside(cv, m.x, m.y)) {
       var pg = document.querySelector('#dde-doc .dsd-doc'), r = pg.getBoundingClientRect();
       pinch = { k: 'doc', d0: tdist(t), m: m, p0: zPct(), r: 1, fx: (m.x - r.left) / r.width, fy: (m.y - r.top) / r.height };
     } else if (on && !full && sl && inside(sl.parentElement || sl, m.x, m.y)) {

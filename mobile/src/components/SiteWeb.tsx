@@ -79,6 +79,18 @@ const INJECT = `
   /* One feature per screen: the app opens a page with ?ds_mode= (AI Presentation) or ?ds_tab= (Audio studio),
      picks that mode / tab, and hides the page's other feature buttons */
   css += 'html body #dsqs .md, html body .dsaaTabs{display:none !important}';
+  /* The page is always exactly as wide as the phone and never zooms as a whole (a wide part inside a page
+     made the phone lay the whole page out twice as wide, so everything looked blown up and cut off) */
+  (function(){
+    var V = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no';
+    function vp(){
+      var ms = document.querySelectorAll('meta[name="viewport"]'), m = ms[0];
+      for (var i = 1; i < ms.length; i++) ms[i].parentNode.removeChild(ms[i]);
+      if (!m) { if (!document.head) return; m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
+      if (m.getAttribute('content') !== V) m.setAttribute('content', V);
+    }
+    vp(); document.addEventListener('DOMContentLoaded', vp); setInterval(vp, 1000);
+  })();
   /* An idea typed on the app's Home screen (?ds_prompt=…) goes into the tool's main text box */
   (function(){
     var m = location.search.match(/[?&]ds_prompt=([^&]*)/); if (!m) return;
@@ -220,7 +232,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
   }
   useEffect(() => () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => null); }, []);
   const [note, setNote] = useState('');
-  const [dbg, setDbg] = useState(''); // TEMPORARY test line
+  const [docPv, setDocPv] = useState(false);
   // Runs at the very start of every page. At that moment the page may not exist yet (no <html>), so wait
   // for it before running anything; otherwise the code fails after marking itself done and nothing is hidden.
   const inject =
@@ -238,12 +250,16 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
     if (Platform.OS !== 'android' || !active) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (land) {
-        ref.current?.injectJavaScript('window.__dsPortrait && window.__dsPortrait(); true;');
+        ref.current?.injectJavaScript('window.__dsPortrait && window.__dsPortrait(); window.__dsDocPvBack && window.__dsDocPvBack(); true;');
         orient(false);
         return true;
       }
       if (editor) {
         ref.current?.injectJavaScript('window.__dsEdBack && window.__dsEdBack(); true;');
+        return true;
+      }
+      if (docPv) {
+        ref.current?.injectJavaScript('window.__dsDocPvBack && window.__dsDocPvBack(); true;');
         return true;
       }
       if (docEdit) {
@@ -257,7 +273,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
       return false;
     });
     return () => sub.remove();
-  }, [canBack, editor, docEdit, active, land]);
+  }, [canBack, editor, docEdit, active, land, docPv]);
 
   function flash(m: string) {
     setNote(m);
@@ -281,7 +297,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
       else if (m.t === 'leave') (onLeave ? onLeave() : router.back());
       else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'diag') console.log('[ds-web]', m.msg);
-      else if (m.t === 'dbg') setDbg(String(m.msg));
+      else if (m.t === 'docpreview') setDocPv(!!m.on);
       else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
       else if (m.t === 'url') {
         flash(`Downloading ${m.name}…`);
@@ -305,6 +321,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
       <WebView
         textZoom={100}
         minimumFontSize={1}
+        scalesPageToFit={false}
         setBuiltInZoomControls={false}
         setDisplayZoomControls={false}
         ref={ref}
@@ -340,11 +357,6 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
           return false;
         }}
       />
-      {dbg ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 4, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 6, padding: 4 }}>
-          <T size={10} color="#7CFC00">{dbg}</T>
-        </View>
-      ) : null}
       {note ? (
         <View style={{ position: 'absolute', left: 20, right: 20, bottom: 30, backgroundColor: C.navy, borderRadius: 12, padding: 12 }}>
           <T w="medium" size={13} color="#fff" style={{ textAlign: 'center' }}>
