@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.6
+ * Version:     1.2.7
  * Author:      DesignStager
  * Requires PHP: 7.4
  *

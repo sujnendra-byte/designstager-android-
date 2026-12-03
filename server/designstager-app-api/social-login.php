@@ -271,7 +271,13 @@ add_action( 'init', function () {
 		$_COOKIE['ds_app_pending'] = $pend;
 		$provider = sanitize_key( $_GET['provider'] ?? 'email' );
 		if ( in_array( $provider, array( 'google', 'microsoft' ), true ) ) {
-			if ( is_user_logged_in() ) dsapp_finish_app( get_current_user_id() );
+			// 1.2.7: never reuse the account this phone's browser is still signed in with. That skipped
+			// Google / Microsoft completely and always signed the app in as the old account. Sign the
+			// browser out of the website first, so the provider's "Choose an account" screen appears.
+			if ( is_user_logged_in() ) {
+				wp_clear_auth_cookie();
+				wp_set_current_user( 0 );
+			}
 			if ( ! dsapp_provider_on( $provider ) && dsapp_site_sso_on( $provider ) ) {
 				// use the website's own sign-in (same Google / Microsoft setup as designstager.com);
 				// it logs in on the site and comes back here, where the pending app sign-in is finished
