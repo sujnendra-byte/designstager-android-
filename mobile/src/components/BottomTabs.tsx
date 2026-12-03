@@ -17,8 +17,13 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 export function goTab(href: string) {
-  if (router.canDismiss()) router.dismissAll();
-  setTimeout(() => router.navigate(href as any), 0);
+  // Switch the tab first (navigating to the tabs closes the pages opened on top of them), then make sure
+  // nothing is left on top. Closing first and switching afterwards sometimes landed on Home.
+  router.navigate(href as any);
+  setTimeout(() => {
+    if (router.canDismiss()) router.dismissAll();
+    setTimeout(() => router.navigate(href as any), 30);
+  }, 30);
 }
 
 export default function BottomTabs({ active }: { active?: string }) {
