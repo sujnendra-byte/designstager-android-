@@ -301,10 +301,28 @@ const INJECT = `
     if (/^blob:/.test(href)) { fetch(href).then(function(x){return x.blob();}).then(function(b){ sendBlob(b, n); }); return true; }
     if (/^data:/.test(href)) { var m = href.match(/^data:([^;,]*)(;base64)?,(.*)$/); if(!m) return false;
       post({ t:'file', name:n, mime:m[1]||'application/octet-stream', data: m[2] ? m[3] : btoa(unescape(decodeURIComponent(m[3]))) }); return true; }
+    // a protected link on the website itself (e.g. /wp-json/.../download-audio?file_id=…&_wpnonce=…) only works
+    // with the website login, which only this page has: fetch it here and hand the file to the app
+    if (/^https?:/.test(href) && href.indexOf(location.origin + '/wp-json/') === 0) {
+      post({ t:'toast', msg:'Preparing download…' });
+      fetch(href, { credentials: 'include' }).then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var cd = r.headers.get('content-disposition') || '', m = cd.match(/filename\\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+        var fn = m ? decodeURIComponent(m[1]) : '';
+        return r.blob().then(function(b){
+          if (!fn || /^designstager-\d+$/.test(fn)) {
+            var ext = (b.type.split('/')[1] || 'bin').replace('mpeg', 'mp3').replace('x-wav', 'wav').split(';')[0];
+            fn = (n && !/^designstager-\d+$/.test(n) ? n : 'designstager-' + Date.now()) + (/\.[a-z0-9]{2,5}$/i.test(n) ? '' : '.' + ext);
+          }
+          sendBlob(b, fn);
+        });
+      }).catch(function(e){ post({ t:'toast', msg:'Download failed (' + (e && e.message || 'error') + '). Please try again.' }); });
+      return true;
+    }
     if (/^https?:/.test(href)) { post({ t:'url', url:href, name:n }); return true; }
     return false;
   }
-  function wants(a){ return a && a.href && (/^(blob|data):/.test(a.href) || a.hasAttribute('download')); }
+  function wants(a){ return a && a.href && (/^(blob|data):/.test(a.href) || a.hasAttribute('download') || /\\/wp-json\\/[^?]*download/i.test(a.href)); }
   var oc = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function(){ if (wants(this) && handle(this.href, name(this, this.href))) return; return oc.apply(this, arguments); };
   document.addEventListener('click', function(e){
