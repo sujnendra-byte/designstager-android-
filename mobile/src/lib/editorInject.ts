@@ -342,9 +342,7 @@ export const EDITOR_INJECT = `
     thSig = sig; setTimeout(function(){ docOne(true); }, 50);
     var sc = 56 / 794, html = '';
     bar.innerHTML = '';
-    var src = P.doc.cloneNode(true);
-    [].forEach.call(src.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
-    src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
+    var src = docCopy(P.doc);
     for (var i = 0; i < P.n; i++) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'th' + (i === curPg ? ' on' : ''); b.setAttribute('data-i', i);
       var inn = document.createElement('div'); inn.className = 'in';
@@ -376,6 +374,20 @@ export const EDITOR_INJECT = `
     var i = Math.max(0, Math.min(P.n - 1, Math.floor(y / (P.stride * sc))));
     if (i !== lastPg) { lastPg = i; docMark(i); }
   }
+  // A copy of the document for pictures. Every id gets a new name (so it can't clash with the real page)
+  // and links to those ids (picture frames, gradients, clip shapes) are renamed too: removing the ids
+  // broke the frames, so cover photos showed only their coloured shape.
+  var copyN = 0;
+  function docCopy(docEl){
+    var k = '_c' + (++copyN), h = docEl.innerHTML;
+    h = h.replace(/\\bid="([^"]+)"/g, 'id="$1' + k + '"')
+         .replace(/url\\((&quot;|["']?)#([^)"'&]+)\\1\\)/g, 'url($1#$2' + k + '$1)')
+         .replace(/(href=")#([^"]+)"/g, '$1#$2' + k + '"');
+    var src = docEl.cloneNode(false);
+    src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
+    src.innerHTML = h;
+    return src;
+  }
   // a copy of page i of the document at size w x h (nothing in it can be touched)
   function pageCopy(i, w){
     var P = docPages(); if (!P) return null;
@@ -384,9 +396,7 @@ export const EDITOR_INJECT = `
     box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(1123 * sc) + 'px';
     var inn = document.createElement('div'); inn.className = 'in';
     inn.style.transform = 'scale(' + sc + ') translateY(' + (-Math.round(i * P.stride)) + 'px)';
-    var src = P.doc.cloneNode(true);
-    [].forEach.call(src.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
-    src.removeAttribute('id'); src.style.transform = 'none'; src.style.margin = '0';
+    var src = docCopy(P.doc);
     inn.appendChild(src); box.appendChild(inn);
     return box;
   }
