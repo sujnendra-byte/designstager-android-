@@ -104,6 +104,7 @@ const INJECT = `
       'z-index:2147483200 !important;transform:translateX(110%);transition:transform .25s ease;background:#fff !important}' +
       'html.ds-sig.ds-tpl-open #dsig-main, html.ds-sig.ds-tpl-busy #dsig-main{transform:none}' +
       'html.ds-sig #dsig-top{flex-wrap:wrap !important}' +
+      'html.ds-sig #dsig-close{display:none !important}' +
       'html.ds-sig #dsig-grid{grid-template-columns:1fr 1fr !important}' +
       '#ds-tpl-row{margin:14px 0 4px}' +
       '#ds-tpl-row .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}' +
