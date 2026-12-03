@@ -117,7 +117,7 @@ const INJECT = `
       'html.ds-sig #dsig-lk button{flex:0 0 auto !important}' +
       'html.ds-sig #ds-tpl-top{padding:6px 12px !important}' +
       /* scrolling down the list tucks the search and style rows away; scrolling up brings them back */
-      'html.ds-sig.ds-tpl-down #dsig-top, html.ds-sig.ds-tpl-down #dsig-look{display:none !important}' +
+      'html.ds-sig.ds-tpl-down #dsig-top, html.ds-sig.ds-tpl-down #dsig-look, html.ds-sig.ds-tpl-down #dsig-tabs, html.ds-sig.ds-tpl-down #ds-tpl-top{display:none !important}' +
       'html.ds-sig #dsig-grid{grid-template-columns:1fr 1fr !important}' +
       '#ds-tpl-row{margin:14px 0 4px}' +
       '#ds-tpl-row .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}' +
@@ -195,7 +195,7 @@ const INJECT = `
     document.addEventListener('scroll', function(e){
       var w = e.target; if (!w || w.id !== 'dsig-wrap') return;
       var y = w.scrollTop, H = document.documentElement;
-      if (y > lastY + 12 && y > 60) H.classList.add('ds-tpl-down');
+      if (y > lastY + 6 && y > 10) H.classList.add('ds-tpl-down');
       else if (y < lastY - 12 || y < 20) H.classList.remove('ds-tpl-down');
       lastY = y;
     }, true);
