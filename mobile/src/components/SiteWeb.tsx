@@ -98,7 +98,8 @@ const INJECT = `
     var css = document.createElement('style');
     css.textContent =
       'html.ds-sig #dsig-screen{flex-direction:column !important}' +
-      'html.ds-sig #dsig-side{width:100% !important;max-width:none !important;flex:1 1 auto !important;border:0 !important}' +
+      'html.ds-sig #dsig-side{width:100% !important;max-width:none !important;flex:1 1 0 !important;min-height:0 !important;height:100% !important;border:0 !important}' +
+      'html.ds-sig #dsig-side .dsig-sb{flex:1 1 0 !important;min-height:0 !important;overflow-y:auto !important}' +
       'html.ds-sig #dsig-main{position:fixed !important;left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;width:auto !important;max-width:none !important;' +
       'z-index:2147483200 !important;transform:translateX(110%);transition:transform .25s ease;background:#fff !important}' +
       'html.ds-sig.ds-tpl-open #dsig-main, html.ds-sig.ds-tpl-busy #dsig-main{transform:none}' +
