@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.5
+ * Version:     1.2.6
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -509,3 +509,19 @@ function dsapp_audio_preview( $id ) {
 		return '';
 	}
 }
+
+
+/* ------------------------------------------------------------------
+ * 1.2.6 · AI Charts: simpler input on the website too (same as the app).
+ * One box for numbers / a pasted table / a description, a "Use AI" switch and "Upload file".
+ * It only rearranges the chart page's own controls in the browser; the chart engine is unchanged.
+ * Turn off by adding  define( 'DSAPP_CHARTS_SIMPLE', false );  to wp-config.php
+ * ------------------------------------------------------------------ */
+add_action( 'wp_footer', function () {
+	if ( defined( 'DSAPP_CHARTS_SIMPLE' ) && ! DSAPP_CHARTS_SIMPLE ) return;
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+	if ( strpos( $uri, '/ai-charts' ) === false ) return;
+	$file = __DIR__ . '/assets/ai-charts-simple.js';
+	if ( ! is_readable( $file ) ) return;
+	echo "\n<script id=\"dsapp-charts-simple\">\n" . file_get_contents( $file ) . "\n</script>\n";
+}, 99 );

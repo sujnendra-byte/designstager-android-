@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EDITOR_INJECT } from '../lib/editorInject';
+import { AI_CHARTS_SIMPLE } from '../lib/aiChartsSimple';
 import { T } from './ui';
 import { SITE, webUrl } from '../lib/api';
 import { downloadAndShare, saveBase64AndShare } from '../lib/download';
@@ -348,7 +349,8 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
   // for it before running anything; otherwise the code fails after marking itself done and nothing is hidden.
   const inject =
     '(function(){ function go(){\n' +
-    INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode) +
+    INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode) + '\n' +
+    (/ai-charts/.test(path) ? AI_CHARTS_SIMPLE : '') +
     '\n} if (document.documentElement) go(); else { var t = setInterval(function(){ if (document.documentElement) { clearInterval(t); go(); } }, 5); } })(); true;';
   const insets = useSafeAreaInsets();
 
