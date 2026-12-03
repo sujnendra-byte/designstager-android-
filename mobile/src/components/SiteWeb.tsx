@@ -91,51 +91,45 @@ const INJECT = `
     }
     vp(); document.addEventListener('DOMContentLoaded', vp); setInterval(vp, 1000);
   })();
-  /* Individual Slides: one column. A short Template row (selected + a few more) sits above Generate;
-     "See all" opens every template full screen; tapping one selects it and comes straight back. */
+  /* Individual Slides: one column. Under the Theme colours a short Template row (chosen one + 2 more + See all)
+     sits above Generate; "See all" opens every template full screen; tapping one selects it and comes straight
+     back to the "Selected design" preview. (Website parts: #dsig-screen, #dsig-side, #dsig-main, .dsig-card.on) */
   (function(){
     var css = document.createElement('style');
     css.textContent =
-      'html.ds-s30 #ds30-screen{flex-direction:column !important}' +
-      'html.ds-s30 #ds30-sidebar{width:100% !important;max-width:none !important;flex:1 1 auto !important;border:0 !important}' +
-      'html.ds-s30 #ds30-main{position:fixed !important;left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;width:auto !important;z-index:2147483200 !important;' +
-      'transform:translateX(110%);transition:transform .25s ease;background:#fff}' +
-      'html.ds-s30.ds-tpl-open #ds30-main, html.ds-s30.ds-tpl-busy #ds30-main{transform:none}' +
-      'html.ds-s30 #ds30-selected-tpl-panel{display:none !important}' +
-      'html.ds-s30 #ds30-close-v2{display:none !important}' +
-      '#ds-tpl-row{margin:6px 0 4px}' +
+      'html.ds-sig #dsig-screen{flex-direction:column !important}' +
+      'html.ds-sig #dsig-side{width:100% !important;max-width:none !important;flex:1 1 auto !important;border:0 !important}' +
+      'html.ds-sig #dsig-main{position:fixed !important;left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;width:auto !important;max-width:none !important;' +
+      'z-index:2147483200 !important;transform:translateX(110%);transition:transform .25s ease;background:#fff !important}' +
+      'html.ds-sig.ds-tpl-open #dsig-main, html.ds-sig.ds-tpl-busy #dsig-main{transform:none}' +
+      'html.ds-sig #dsig-top{flex-wrap:wrap !important}' +
+      'html.ds-sig #dsig-grid{grid-template-columns:1fr 1fr !important}' +
+      '#ds-tpl-row{margin:14px 0 4px}' +
       '#ds-tpl-row .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}' +
-      '#ds-tpl-row .hd b{font:700 14px Poppins,system-ui,sans-serif;color:#6b7280}' +
+      '#ds-tpl-row .hd b{font:700 13px Poppins,system-ui,sans-serif;color:#6b7280}' +
       '#ds-tpl-row .hd button{border:0;background:transparent !important;color:#e7552f !important;font:600 13px Poppins,system-ui,sans-serif;padding:4px 0}' +
       '#ds-tpl-row .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
-      '#ds-tpl-row .c{border:2px solid #e4e6ef;border-radius:10px;overflow:hidden;background:#fff !important;padding:0;text-align:left}' +
+      '#ds-tpl-row .c{position:relative;border:2px solid #e4e6ef;border-radius:10px;overflow:hidden;background:#fff !important;padding:0;cursor:pointer;min-height:60px}' +
       '#ds-tpl-row .c.on{border-color:#e7552f}' +
-      '#ds-tpl-row .c img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#f1f2f6}' +
-      '#ds-tpl-row .c span{display:block;font:600 11.5px Poppins,system-ui,sans-serif;color:#141a30;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '#ds-tpl-row .c.more{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:90px;background:#fff4ef !important;border-style:dashed;border-color:#e7552f}' +
-      '#ds-tpl-row .c.more span{color:#e7552f;padding:0;text-align:center}' +
-      '#ds-tpl-row .none{font:500 12.5px Poppins,system-ui,sans-serif;color:#9ca3af;margin:-2px 0 6px}' +
-      '#ds-tpl-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff !important;border-bottom:1px solid #e4e6ef}' +
+      '#ds-tpl-row .c .dsig-card{pointer-events:none;margin:0 !important;border:0 !important;box-shadow:none !important}' +
+      '#ds-tpl-row .c.more{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:96px;background:#fff4ef !important;border-style:dashed;border-color:#e7552f;' +
+      'font:600 12.5px Poppins,system-ui,sans-serif;color:#e7552f}' +
+      '#ds-tpl-row .c.more i{font-style:normal;font-size:20px}' +
+      '#ds-tpl-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff !important;border-bottom:1px solid #e4e6ef}' +
       '#ds-tpl-top b{flex:1;font:700 16px Poppins,system-ui,sans-serif;color:#141a30}' +
-      '#ds-tpl-top button{border:0;background:#eef0f5 !important;color:#141a30 !important;border-radius:999px;font:600 13px Poppins,system-ui,sans-serif;padding:8px 14px}';
+      '#ds-tpl-top button{border:0;background:#eef0f5 !important;color:#141a30 !important;border-radius:999px;font:600 13px Poppins,system-ui,sans-serif;padding:8px 16px}';
     (document.head || document.documentElement).appendChild(css);
-    function cards(){
-      var g = document.getElementById('ds30-grid-v2'); if (!g) return [];
-      var c = g.querySelectorAll('.ds30-card-v2'); if (!c.length) c = g.children;
-      return [].slice.call(c).filter(function(x){ return x.querySelector && x.querySelector('img'); });
-    }
-    function name(c){ var t = c.querySelector('.ds30-card-v2-title, [class*=title]'); return ((t || c).textContent || '').replace(/[\u2713\u2714]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 40); }
+    function cards(){ return [].slice.call(document.querySelectorAll('#dsig-grid .dsig-card')); }
     function closeAll(){ document.documentElement.classList.remove('ds-tpl-open'); }
     var sig = '';
     function row(){
-      var scr = document.getElementById('ds30-screen'), side = document.getElementById('ds30-sidebar');
-      var openNow = scr && getComputedStyle(scr).display !== 'none' && innerWidth < 760;
-      document.documentElement.classList.toggle('ds-s30', !!openNow);
-      if (!openNow || !side) return;
-      var busy = document.querySelector('#ds30-status-overlay.show');
-      document.documentElement.classList.toggle('ds-tpl-busy', !!busy);
-      // a header on the full-screen list
-      var main = document.getElementById('ds30-main');
+      var scr = document.getElementById('dsig-screen'), side = document.getElementById('dsig-side');
+      var openNow = !!(scr && side && scr.offsetWidth && innerWidth < 760);
+      document.documentElement.classList.toggle('ds-sig', openNow);
+      if (!openNow) return;
+      var busy = document.getElementById('dsig-busy');
+      document.documentElement.classList.toggle('ds-tpl-busy', !!(busy && busy.offsetWidth && getComputedStyle(busy).display !== 'none' && getComputedStyle(busy).visibility !== 'hidden'));
+      var main = document.getElementById('dsig-main');
       if (main && !document.getElementById('ds-tpl-top')) {
         var tp = document.createElement('div'); tp.id = 'ds-tpl-top';
         tp.innerHTML = '<b>Choose a template</b><button type="button">Done</button>';
@@ -145,37 +139,41 @@ const INJECT = `
       var box = document.getElementById('ds-tpl-row');
       if (!box) {
         box = document.createElement('div'); box.id = 'ds-tpl-row';
-        box.innerHTML = '<div class="hd"><b>Template</b><button type="button" data-a="all">See all \u203a</button></div><div class="cards"></div>';
+        box.innerHTML = '<div class="hd"><b>Template</b><button type="button" data-a="all">See all ›</button></div><div class="cards"></div>';
         box.onclick = function(e){
-          var b = e.target.closest('button'); if (!b) return;
+          var b = e.target.closest('[data-a], [data-i]'); if (!b) return;
           if (b.getAttribute('data-a') === 'all') { document.documentElement.classList.add('ds-tpl-open'); return; }
-          var i = +b.getAttribute('data-i'), cs = cards(); if (cs[i]) cs[i].click();
-          setTimeout(row, 60);
+          var cs = cards(), c = cs[+b.getAttribute('data-i')]; if (c) c.click();
+          sig = ''; setTimeout(row, 80);
         };
-        var gen = document.getElementById('ds30-generate-btn');
-        var foot = document.querySelector('#ds30-sidebar .ds30-sb-footer') || (gen && gen.parentElement);
-        if (foot && foot.parentElement) foot.parentElement.insertBefore(box, foot); else side.appendChild(box);
+        var sb = side.querySelector('.dsig-sb');
+        if (sb) sb.appendChild(box); else side.appendChild(box);
       }
       var cs = cards(), selI = -1;
-      for (var i = 0; i < cs.length; i++) if (cs[i].classList.contains('selected')) { selI = i; break; }
+      for (var i = 0; i < cs.length; i++) if (cs[i].classList.contains('on')) { selI = i; break; }
       var show = [];
       if (selI >= 0) show.push(selI);
       for (var k = 0; k < cs.length && show.length < 3; k++) if (k !== selI) show.push(k);
-      var s2 = show.join(',') + '|' + selI + '|' + cs.length;
+      var s2 = show.join(',') + '|' + selI + '|' + cs.length + '|' + (cs[0] ? cs[0].textContent.length : 0);
       if (s2 === sig) return; sig = s2;
-      var h = '';
+      var wrap = box.querySelector('.cards'); wrap.innerHTML = '';
+      var tw = (wrap.clientWidth - 10) / 2 - 4;
       show.forEach(function(ix){
-        var im = cs[ix].querySelector('img');
-        h += '<button type="button" class="c' + (ix === selI ? ' on' : '') + '" data-i="' + ix + '"><img src="' + (im.currentSrc || im.src || '') + '" alt=""><span>' + name(cs[ix]).replace(/</g, '&lt;') + '</span></button>';
+        var b = document.createElement('div'); b.className = 'c' + (ix === selI ? ' on' : ''); b.setAttribute('data-i', ix);
+        var cl = cs[ix].cloneNode(true); cl.classList.remove('on');
+        [].forEach.call(cl.querySelectorAll('[id]'), function(x){ x.removeAttribute('id'); });
+        var ow = cs[ix].offsetWidth || 230;
+        cl.style.width = ow + 'px'; cl.style.zoom = String(tw > 0 ? tw / ow : 0.7);
+        b.appendChild(cl); wrap.appendChild(b);
       });
-      h += '<button type="button" class="c more" data-a="all"><span style="font-size:22px">\u2630</span><span>See all templates</span></button>';
-      box.querySelector('.cards').innerHTML = (cs.length ? '' : '<div class="none">Loading templates\u2026</div>') + h;
+      var more = document.createElement('div'); more.className = 'c more'; more.setAttribute('data-a', 'all');
+      more.innerHTML = '<i>☰</i>See all templates'; wrap.appendChild(more);
     }
     // choosing a template in the full-screen list brings you straight back
     document.addEventListener('click', function(e){
       if (!document.documentElement.classList.contains('ds-tpl-open')) return;
-      var c = e.target.closest && e.target.closest('#ds30-grid-v2 > *');
-      if (c) setTimeout(function(){ closeAll(); sig = ''; row(); }, 250);
+      var c = e.target.closest && e.target.closest('#dsig-grid .dsig-card');
+      if (c) setTimeout(function(){ closeAll(); sig = ''; row(); var sd = document.getElementById('dsig-big'); if (sd && sd.scrollIntoView) sd.scrollIntoView({ block: 'center' }); }, 250);
     }, false);
     setInterval(row, 700);
     window.__dsTplBack = function(){ if (document.documentElement.classList.contains('ds-tpl-open')) { closeAll(); return true; } return false; };
