@@ -105,6 +105,19 @@ const INJECT = `
       'html.ds-sig.ds-tpl-open #dsig-main, html.ds-sig.ds-tpl-busy #dsig-main{transform:none}' +
       'html.ds-sig #dsig-top{flex-wrap:wrap !important}' +
       'html.ds-sig #dsig-close{display:none !important}' +
+      /* compact top of the full-screen list so the templates get most of the screen */
+      'html.ds-sig #dsig-top > h2, html.ds-sig #dsig-count{display:none !important}' +
+      'html.ds-sig #dsig-top{flex-wrap:nowrap !important;gap:8px !important;padding:8px 12px !important;min-height:0 !important;height:auto !important}' +
+      'html.ds-sig #dsig-q{flex:1 1 auto !important;min-width:0 !important;width:auto !important;height:38px !important;margin:0 !important}' +
+      'html.ds-sig #dsig-mkt{flex:0 0 auto !important;white-space:nowrap !important;height:38px !important;margin:0 !important;font-size:12px !important;padding:0 10px !important}' +
+      'html.ds-sig #dsig-tabs{flex-wrap:nowrap !important;overflow-x:auto !important;padding:6px 12px !important;min-height:0 !important}' +
+      'html.ds-sig #dsig-look{padding:4px 12px 8px !important;min-height:0 !important}' +
+      'html.ds-sig #dsig-look > span{display:none !important}' +
+      'html.ds-sig #dsig-lk{flex-wrap:nowrap !important;overflow-x:auto !important}' +
+      'html.ds-sig #dsig-lk button{flex:0 0 auto !important}' +
+      'html.ds-sig #ds-tpl-top{padding:6px 12px !important}' +
+      /* scrolling down the list tucks the search and style rows away; scrolling up brings them back */
+      'html.ds-sig.ds-tpl-down #dsig-top, html.ds-sig.ds-tpl-down #dsig-look{display:none !important}' +
       'html.ds-sig #dsig-grid{grid-template-columns:1fr 1fr !important}' +
       '#ds-tpl-row{margin:14px 0 4px}' +
       '#ds-tpl-row .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}' +
@@ -122,7 +135,7 @@ const INJECT = `
       '#ds-tpl-top button{border:0;background:#eef0f5 !important;color:#141a30 !important;border-radius:999px;font:600 13px Poppins,system-ui,sans-serif;padding:8px 16px}';
     (document.head || document.documentElement).appendChild(css);
     function cards(){ return [].slice.call(document.querySelectorAll('#dsig-grid .dsig-card')); }
-    function closeAll(){ document.documentElement.classList.remove('ds-tpl-open'); }
+    function closeAll(){ document.documentElement.classList.remove('ds-tpl-open'); document.documentElement.classList.remove('ds-tpl-down'); }
     var sig = '';
     function row(){
       var scr = document.getElementById('dsig-screen'), side = document.getElementById('dsig-side');
@@ -177,6 +190,15 @@ const INJECT = `
       var c = e.target.closest && e.target.closest('#dsig-grid .dsig-card');
       if (c) setTimeout(function(){ closeAll(); sig = ''; row(); var sd = document.getElementById('dsig-big'); if (sd && sd.scrollIntoView) sd.scrollIntoView({ block: 'center' }); }, 250);
     }, false);
+    // hide / show the search and style rows with the scroll direction of the list
+    var lastY = 0;
+    document.addEventListener('scroll', function(e){
+      var w = e.target; if (!w || w.id !== 'dsig-wrap') return;
+      var y = w.scrollTop, H = document.documentElement;
+      if (y > lastY + 12 && y > 60) H.classList.add('ds-tpl-down');
+      else if (y < lastY - 12 || y < 20) H.classList.remove('ds-tpl-down');
+      lastY = y;
+    }, true);
     setInterval(row, 700);
     window.__dsTplBack = function(){ if (document.documentElement.classList.contains('ds-tpl-open')) { closeAll(); return true; } return false; };
   })();
