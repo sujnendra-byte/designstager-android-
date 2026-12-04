@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import ReportSheet from '../components/ReportSheet';
 import { T } from '../components/ui';
 import { downloadAndShare } from '../lib/download';
 
@@ -24,6 +25,7 @@ export default function Viewer() {
   const media = kind === 'video' || kind === 'audio';
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <StatusBar style="light" />
@@ -46,6 +48,9 @@ export default function Viewer() {
         <T w="medium" size={14} color="#fff" numberOfLines={1} style={{ flex: 1, marginLeft: 6 }}>
           {title}
         </T>
+        <Pressable hitSlop={10} style={{ padding: 8 }} onPress={() => setReport(true)} accessibilityLabel="Report AI content">
+          <Ionicons name="flag-outline" size={22} color="#fff" />
+        </Pressable>
         <Pressable
           hitSlop={10}
           style={{ padding: 8 }}
@@ -62,6 +67,7 @@ export default function Viewer() {
           {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="share-outline" size={24} color="#fff" />}
         </Pressable>
       </View>
+      <ReportSheet open={report} onClose={() => setReport(false)} what={title || (media ? kind : 'AI image')} link={url} />
     </View>
   );
 }

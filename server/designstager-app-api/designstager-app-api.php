@@ -552,3 +552,56 @@ add_action( 'wp_footer', function () {
 	if ( ! is_readable( $file ) ) return;
 	echo "\n<script id=\"dsapp-doc-standard\">\n" . file_get_contents( $file ) . "\n</script>\n";
 }, 99 );
+
+
+/* ------------------------------------------------------------------
+ * 1.2.9 · Report AI content (Google Play requires generative-AI apps to let users flag offensive output).
+ * Reports are kept as private "AI content reports" in WP admin and e-mailed to the site's admin address.
+ * ------------------------------------------------------------------ */
+add_action( 'init', function () {
+	register_post_type( 'dsapp_report', array(
+		'label'           => 'AI content reports',
+		'labels'          => array( 'name' => 'AI content reports', 'singular_name' => 'AI content report', 'menu_name' => 'AI reports' ),
+		'public'          => false,
+		'show_ui'         => true,
+		'show_in_menu'    => true,
+		'menu_icon'       => 'dashicons-flag',
+		'capability_type' => 'post',
+		'capabilities'    => array( 'create_posts' => 'do_not_allow' ),
+		'map_meta_cap'    => true,
+		'supports'        => array( 'title', 'editor' ),
+	) );
+} );
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'ds-app/v1', '/report', array(
+		'methods'             => 'POST',
+		'permission_callback' => function () { return is_user_logged_in(); },
+		'callback'            => function ( WP_REST_Request $r ) {
+			$uid = get_current_user_id();
+			// at most 20 reports a day per user (stops floods, never blocks a real report)
+			$key = 'dsapp_rep_' . $uid . '_' . gmdate( 'Ymd' );
+			$n   = (int) get_transient( $key );
+			if ( $n >= 20 ) return new WP_Error( 'too_many', 'Thank you — we already have your reports for today.', array( 'status' => 429 ) );
+			set_transient( $key, $n + 1, DAY_IN_SECONDS );
+			$reasons = array( 'offensive' => 'Offensive or hateful', 'sexual' => 'Sexual content', 'violence' => 'Violence or harm',
+				'false' => 'False or misleading', 'personal' => 'Personal or private information', 'copyright' => 'Copyright', 'other' => 'Other' );
+			$reason = sanitize_key( (string) $r->get_param( 'reason' ) );
+			if ( ! isset( $reasons[ $reason ] ) ) $reason = 'other';
+			$what = sanitize_text_field( (string) $r->get_param( 'what' ) );
+			$link = esc_url_raw( (string) $r->get_param( 'link' ) );
+			$note = sanitize_textarea_field( mb_substr( (string) $r->get_param( 'note' ), 0, 2000 ) );
+			$u    = get_userdata( $uid );
+			$body = "Reason: {$reasons[$reason]}\nWhat: {$what}\nWhere: {$link}\nUser: " . ( $u ? $u->user_email . ' (#' . $uid . ')' : '#' . $uid ) . "\n\nNote from the user:\n" . ( $note !== '' ? $note : '(none)' );
+			$id   = wp_insert_post( array(
+				'post_type'    => 'dsapp_report',
+				'post_status'  => 'private',
+				'post_title'   => $reasons[ $reason ] . ' — ' . ( $what !== '' ? $what : 'AI content' ),
+				'post_content' => $body,
+				'post_author'  => $uid,
+			), true );
+			if ( is_wp_error( $id ) ) return new WP_Error( 'save', 'The report could not be sent. Please try again.', array( 'status' => 500 ) );
+			wp_mail( get_option( 'admin_email' ), '[DesignStager] AI content report: ' . $reasons[ $reason ], $body . "\n\nAll reports: " . admin_url( 'edit.php?post_type=dsapp_report' ) );
+			return array( 'ok' => true );
+		},
+	) );
+} );

@@ -9,6 +9,7 @@ import { useAuth } from '../../lib/auth';
 import { Pref, useThemeMode } from '../../lib/themeMode';
 import { api, getCreditLog } from '../../lib/api';
 import { C } from '../../lib/theme';
+import ReportSheet from '../../components/ReportSheet';
 
 type Row = { type?: string; prompt?: string; description?: string; product_name?: string; credits?: number; label?: string; date?: string; timestamp?: number };
 
@@ -17,6 +18,7 @@ export default function Account() {
   const { pref, setPref } = useThemeMode();
   const [log, setLog] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -166,12 +168,14 @@ export default function Account() {
 
         <Card style={{ marginTop: 22, paddingVertical: 4 }}>
           <Item icon="person-outline" label="Profile and settings" onPress={() => openWeb('/my-account/', 'My Account')} />
+          <Item icon="flag-outline" label="Report AI content" onPress={() => setReport(true)} />
           <Item icon="document-text-outline" label="Terms" onPress={() => openWeb('/terms/', 'Terms')} />
           <Item icon="shield-checkmark-outline" label="Privacy policy" onPress={() => openWeb('/privacy-policy/', 'Privacy policy')} />
           <Item icon="log-out-outline" label="Log out" onPress={() => signOut()} />
           <Item icon="trash-outline" label="Delete my account" danger onPress={askDelete} last />
         </Card>
       </ScrollView>
+      <ReportSheet open={report} onClose={() => setReport(false)} what="AI content" />
     </View>
   );
 }
