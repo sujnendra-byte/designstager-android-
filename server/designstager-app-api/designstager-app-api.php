@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.7
+ * Version:     1.2.8
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -467,8 +467,18 @@ function dsapp_is_host_asset( $url ) {
 add_action( 'template_redirect', function () {
 	if ( ! dsapp_is_app_view() || is_admin() || wp_doing_ajax() ) return;
 	ob_start( function ( $html ) {
-		$html = preg_replace( '#<script\b[^>]*\bsrc=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>\s*</script>#i', '', $html );
-		$html = preg_replace( '#<link\b[^>]*\bhref=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>#i', '', $html );
+		// 1.2.8: only touch web pages. The same address also sends pictures and files (for example the
+		// document photos at ?ds_doc_pic=); running the filter over a picture's bytes could empty it,
+		// which left photo frames blank in the app only.
+		if ( ! is_string( $html ) || $html === '' ) return $html;
+		foreach ( headers_list() as $h ) {
+			if ( stripos( $h, 'content-type:' ) === 0 && stripos( $h, 'text/html' ) === false ) return $html;
+		}
+		if ( stripos( substr( $html, 0, 2000 ), '<html' ) === false && stripos( substr( $html, 0, 2000 ), '<!doctype' ) === false ) return $html;
+		$out = preg_replace( '#<script\b[^>]*\bsrc=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>\s*</script>#i', '', $html );
+		if ( is_string( $out ) ) $html = $out;
+		$out = preg_replace( '#<link\b[^>]*\bhref=["\'][^"\']*(hostinger|kodee)[^"\']*["\'][^>]*>#i', '', $html );
+		if ( is_string( $out ) ) $html = $out;
 		return $html;
 	} );
 }, 0 );
