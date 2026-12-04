@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, T } from '../../components/ui';
 import { openWeb } from '../../components/Cards';
 import { DOC_TYPES } from '../../lib/docTypes';
-import { deleteDoc, docFinish, docSection, docStart, getMyDocs, saveDoc, SavedDoc } from '../../lib/api';
+import { deleteDoc, docFinish, docSection, docStart, getMyDocs, MktImage, saveDoc, SavedDoc, searchDocPhotos } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { C } from '../../lib/theme';
 import { withTabs } from '../../components/BottomTabs';
@@ -118,6 +118,8 @@ function Generate() {
       setFrac(0.9);
       const fin = await docFinish(job).catch(() => null);
       if (fin?.refund) setNote(`${fin.refund} credits were refunded for the part that could not be written.`);
+      // pick real photos for the cover and the photo blocks, like the website does after writing
+      await fillPhotos(doc).catch(() => null);
       pending.current = doc;
       await saveAndOpen(doc);
     } catch (e: any) {
@@ -126,6 +128,53 @@ function Generate() {
       if (job) docFinish(job).catch(() => null);
       refresh();
       setErr(e?.message || 'Something went wrong. Your credits were refunded for anything that was not written.');
+    }
+  }
+
+  /* The AI only describes the photos it wants (cover.q, block q). The website then finds a matching image
+     in the marketplace and stores it (cover.pid / cover.url, block src); without this the design's photo
+     frames stay empty. Same search and order as the website: free images first for free accounts,
+     each photo used once, and simpler words when a phrase finds nothing. */
+  async function fillPhotos(doc: any) {
+    const used: Record<number, 1> = {};
+    const free = !me?.plan || /free/i.test(String(me.plan));
+    const cache: Record<string, MktImage[]> = {};
+    const words = (s: string) =>
+      String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length > 3 && !STOP.has(w));
+    async function search(q: string) {
+      q = q.trim();
+      if (!q) return [];
+      if (!cache[q]) cache[q] = (await searchDocPhotos(q).catch(() => ({ items: [] as MktImage[] }))).items || [];
+      return cache[q];
+    }
+    async function find(...hints: string[]): Promise<MktImage | null> {
+      const tries: string[] = [];
+      hints.filter(Boolean).forEach((h) => tries.push(h));
+      hints.forEach((h) => words(h).sort((a, b) => b.length - a.length).forEach((w) => tries.push(w)));
+      tries.push('business');
+      const seen = new Set<string>();
+      for (const q of tries) {
+        if (seen.has(q)) continue;
+        seen.add(q);
+        let items = (await search(q)).filter((it) => it && it.id && it.full);
+        if (!items.length) continue;
+        if (free) items = items.filter((it) => it.tier === 'free').concat(items.filter((it) => it.tier !== 'free'));
+        const pick = items.find((it) => !used[it.id]) || items[0];
+        used[pick.id] = 1;
+        return pick;
+      }
+      return null;
+    }
+    if (!doc.cover?.url && !doc.cover?.pid) {
+      const c = await find(doc.cover?.q || '', doc.title || '', doc.kicker || '');
+      if (c) doc.cover = { ...(doc.cover || {}), pid: c.id, url: c.full, src: '' };
+    }
+    let n = 0;
+    for (const b of doc.blocks || []) {
+      if (n >= 8) break;
+      if (!/photo|image/i.test(String(b.t || '')) || b.src) continue;
+      const x = await find(b.q || b.query || b.alt || b.caption || '', doc.cover?.q || '', doc.title || '');
+      if (x) { b.src = x.full; b.pid = x.id; n++; }
     }
   }
 
@@ -306,5 +355,7 @@ function Generate() {
     </ScrollView>
   );
 }
+
+const STOP = new Set(['with', 'from', 'that', 'this', 'your', 'about', 'flyer', 'report', 'document', 'weekend', 'their', 'into', 'over', 'more', 'most', 'some', 'what', 'when', 'where', 'which', 'will', 'have', 'been', 'were', 'they', 'them', 'than', 'then', 'also', 'only', 'each', 'very']);
 
 export default withTabs(Generate, '/create');

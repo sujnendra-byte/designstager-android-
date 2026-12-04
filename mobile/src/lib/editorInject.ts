@@ -147,28 +147,6 @@ export const EDITOR_INJECT = `
   // the phone's Back button while the editor is open: edit page -> view page -> leave
   window.__dsEdBack = function(){ if (full) view(); else post({ t:'leave' }); };
 
-  /* TEMPORARY test: on document pages, report pictures that fail to load (address only, no query values) */
-  (function(){
-    if (!/ai-document/.test(location.pathname)) return;
-    var seen = {}, bad = [], n = 0;
-    function short(u){ try { var x = new URL(u, location.href); return (x.host === location.host ? '' : x.host) + x.pathname.slice(-48) + (x.search ? '?' + Array.from(x.searchParams.keys()).join(',') : ''); } catch (e) { return String(u).slice(0, 40); } }
-    function test(u){
-      if (!u || seen[u] || /^data:/.test(u)) return; seen[u] = 1; n++;
-      var im = new Image();
-      im.onerror = function(){ bad.push(short(u)); report(); };
-      im.src = u;
-    }
-    function report(){ post({ t:'dbg', msg: 'pictures checked ' + n + ', failed ' + bad.length + (bad.length ? ': ' + bad.slice(0, 4).join(' | ') : '') }); }
-    var k = 0, iv = setInterval(function(){
-      [].forEach.call(document.querySelectorAll('#dde-doc img, #dde-doc image'), function(e){ test(e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('xlink:href')); });
-      [].forEach.call(document.querySelectorAll('#dde-doc *'), function(e){
-        var m = (e.getAttribute('style') || '').match(/url\\((?:&quot;|["'])?([^"')&]+)/); if (m) test(m[1]);
-      });
-      if (++k === 4 || k === 10) report();
-      if (k > 12) clearInterval(iv);
-    }, 2000);
-  })();
-
   /* ---------- Slide preview: turn the phone sideways (horizontal) or back (vertical) */
   (function(){
     var land = false, was = false;

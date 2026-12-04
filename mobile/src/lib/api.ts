@@ -192,6 +192,10 @@ export const docStart = (body: any) => api<DocStart>('ds/v1/doc-start', { body }
 export const docSection = (job: string, index: number) => api<{ blocks: any[] }>('ds/v1/doc-section', { body: { job, index } });
 export const docFinish = (job: string) => api<{ refund?: number; credits_balance?: number }>('ds/v1/doc-finish', { body: { job } });
 export const saveDoc = (doc: any, id = 0) => api<{ doc_id: number }>('ds/v1/save-doc', { body: { doc_id: id, doc } });
+export type MktImage = { id: number; title?: string; thumb?: string; full: string; tier?: string };
+/** The website's own photo search for documents (marketplace images). */
+export const searchDocPhotos = (q: string) =>
+  api<{ items: MktImage[] }>('ds/v1/mkt-slide-images', { query: { s: q, cat: 'images', per_page: 8, page: 1 } });
 export const deleteDoc = (id: number) => api<any>('ds/v1/delete-doc', { body: { doc_id: id } });
 export const deletePpt = (id: number | string) => api<any>('ds/v1/delete-ppt', { body: { ppt_id: id } });
 export type SavedDoc = { id: number; title: string; updated: number; type?: string; pages?: number };
