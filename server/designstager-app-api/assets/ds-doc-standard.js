@@ -56,10 +56,12 @@
   // the price line under the form shows "Free · no AI used" while the free rule applies
   setInterval(function () {
     var s = state(); if (!s) return;
-    var box = null;
-    [].forEach.call(document.querySelectorAll('[data-credits]'), function (c) { if (!box) box = c.closest('div,p,section'); });
-    if (!box) return;
-    var b = box.querySelector('b'); if (!b) return;
+    var b = null;
+    [].forEach.call(document.querySelectorAll('[data-credits]'), function (c) {
+      var box = c.closest('div,p,section'), x = box && box.querySelector('b');
+      if (!b && x && (/credit/i.test(x.textContent) || x.__dsOrig)) b = x;
+    });
+    if (!b) return;
     if (isFree(s)) { if (!b.__dsOrig) b.__dsOrig = b.textContent; if (b.textContent !== 'Free · no AI used') b.textContent = 'Free · no AI used'; }
     else if (b.__dsOrig && b.textContent === 'Free · no AI used') { b.textContent = b.__dsOrig; b.__dsOrig = ''; }
   }, 500);
