@@ -1,7 +1,12 @@
 // Copies the shared page scripts (also used by the website plugin) into the app as strings.
 const fs = require('fs'), path = require('path');
-const src = path.join(__dirname, '../../server/designstager-app-api/assets/ai-charts-simple.js');
-const out = path.join(__dirname, '../src/lib/aiChartsSimple.ts');
-if (fs.existsSync(src)) {
-  fs.writeFileSync(out, '// Generated from server/designstager-app-api/assets/ai-charts-simple.js by scripts/sync-shared.js. Do not edit here.\nexport const AI_CHARTS_SIMPLE = ' + JSON.stringify(fs.readFileSync(src, 'utf8')) + ';\n');
+const A = path.join(__dirname, '../../server/designstager-app-api/assets/');
+const out = path.join(__dirname, '../src/lib/');
+const files = [
+  ['ai-charts-simple.js', 'aiChartsSimple.ts', 'AI_CHARTS_SIMPLE'],
+  ['ds-doc-standard.js', 'docStandard.ts', 'DOC_STANDARD'],
+];
+for (const [src, dst, name] of files) {
+  if (!fs.existsSync(A + src)) continue;
+  fs.writeFileSync(out + dst, `// Generated from server/designstager-app-api/assets/${src} by scripts/sync-shared.js. Do not edit here.\nexport const ${name} = ` + JSON.stringify(fs.readFileSync(A + src, 'utf8')) + ';\n');
 }

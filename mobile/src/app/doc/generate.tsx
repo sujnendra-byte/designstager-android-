@@ -18,7 +18,7 @@ const TOC_TYPES = ['report', 'ebook', 'business_plan', 'whitepaper', 'research']
 const STEPS = ['Planning the document', 'Writing the content', 'Saving your document'];
 
 function Generate() {
-  const p = useLocalSearchParams<{ type: string; mode: string; text: string; dir: string; pages: string; lang: string; tone: string; useAi?: string }>();
+  const p = useLocalSearchParams<{ type: string; mode: string; text: string; dir: string; pages: string; lang: string; tone: string; useAi?: string; tpl?: string; theme?: string; free?: string }>();
   const t = DOC_TYPES.find((x) => x.id === p.type) || DOC_TYPES[0];
   const { me, refresh } = useAuth();
   const [step, setStep] = useState(0);
@@ -50,11 +50,29 @@ function Generate() {
   async function run() {
     const mode = p.mode === 'preserve' ? 'preserve' : 'ai';
     const doc: any = {
-      v: 1, type: t.id, tpl: t.tpl, theme: '', size: 'A4', lang: p.lang || 'English',
+      v: 1, type: t.id, tpl: p.tpl || t.tpl, theme: p.theme || '', size: 'A4', lang: p.lang || 'English',
       title: '', subtitle: '', kicker: t.name, author: me?.user?.name || 'Your Name', org: '', date: today(),
       cover: { q: '' }, blocks: [],
     };
     let job = '';
+    // Standard design + Use AI off: the text is laid out right here, nothing goes to the AI, no credits used
+    if (p.free === '1') {
+      try {
+        setStep(1);
+        setFrac(0.4);
+        buildWithoutAi(doc, String(p.text || ''), t);
+        setStep(2);
+        setFrac(0.8);
+        await fillPhotos(doc).catch(() => null);
+        pending.current = doc;
+        await saveAndOpen(doc);
+      } catch (e: any) {
+        running.current = false;
+        if (isFull(e)) return showFull(e);
+        setErr(e?.message || 'Something went wrong. Please try again.');
+      }
+      return;
+    }
     try {
       const r = await docStart({
         type: t.id,
@@ -354,6 +372,65 @@ function Generate() {
       ) : null}
     </ScrollView>
   );
+}
+
+/* Lay out the user's own text without AI.
+   Documents that flow (reports, plans …): first line = title; "# Heading" or a short line without a full stop
+   followed by text = heading; "-", "*", "•" or "1." lines = lists; everything else = paragraphs.
+   One-page designs (flyer, letter, resume …): the design's sample layout is kept and its texts are replaced,
+   in order, by the user's lines, so every part of the design is filled. */
+function buildWithoutAi(doc: any, raw: string, t: any) {
+  const lines = raw.replace(/\r/g, '').split('\n').map((l) => l.trim());
+  const nonEmpty = lines.filter(Boolean);
+  const bullet = /^([-*•●▪]|\d+[.)])\s+/;
+  if (t.fixed && Array.isArray(t.example)) {
+    const queue = nonEmpty.slice();
+    const take = () => (queue.length ? queue.shift()!.replace(bullet, '') : '');
+    const blocks = JSON.parse(JSON.stringify(t.example)).map((b: any) => {
+      if (typeof b.text === 'string' && b.text && queue.length) b.text = take();
+      if (Array.isArray(b.items) && b.items.every((x: any) => typeof x === 'string') && queue.length) {
+        const its: string[] = [];
+        while (queue.length && (bullet.test(queue[0]) || its.length === 0) && its.length < b.items.length + 4) its.push(take());
+        if (its.length) b.items = its;
+      }
+      return b;
+    });
+    // anything left over goes into one more paragraph at the end
+    if (queue.length) blocks.push({ t: 'p', text: queue.join(' ') });
+    doc.title = nonEmpty[0] || t.name;
+    doc.blocks = blocks.map((b: any) => ({ ...b, id: b.id || uid() }));
+    return;
+  }
+  const out: any[] = [];
+  let list: { t: string; items: string[] } | null = null;
+  let para: string[] = [];
+  const flushPara = () => { if (para.length) { out.push({ t: 'p', text: para.join(' ') }); para = []; } };
+  const flushList = () => { if (list) { out.push(list); list = null; } };
+  let i = 0;
+  if (nonEmpty.length > 1 && nonEmpty[0].length <= 120) {
+    doc.title = nonEmpty[0].replace(/^#+\s*/, '');
+    i = lines.indexOf(nonEmpty[0]) + 1;
+  } else doc.title = (nonEmpty[0] || t.name).slice(0, 80);
+  for (; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l) { flushPara(); flushList(); continue; }
+    const h = l.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { flushPara(); flushList(); out.push({ t: h[1].length === 1 ? 'h1' : 'h2', text: h[2] }); continue; }
+    if (bullet.test(l)) {
+      flushPara();
+      const kind = /^\d+[.)]/.test(l) ? 'ol' : 'ul';
+      if (!list || list.t !== kind) { flushList(); list = { t: kind, items: [] }; }
+      list.items.push(l.replace(bullet, ''));
+      continue;
+    }
+    flushList();
+    const next = lines[i + 1] || '';
+    if (l.length <= 60 && !/[.!?:,;]$/.test(l) && next && !para.length) { out.push({ t: 'h1', text: l }); continue; }
+    para.push(l);
+  }
+  flushPara();
+  flushList();
+  doc.blocks = (out.length ? out : [{ t: 'p', text: raw.trim() }]).map((b) => ({ ...b, id: uid() }));
 }
 
 const STOP = new Set(['with', 'from', 'that', 'this', 'your', 'about', 'flyer', 'report', 'document', 'weekend', 'their', 'into', 'over', 'more', 'most', 'some', 'what', 'when', 'where', 'which', 'will', 'have', 'been', 'were', 'they', 'them', 'than', 'then', 'also', 'only', 'each', 'very']);

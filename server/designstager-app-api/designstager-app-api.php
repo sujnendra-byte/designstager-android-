@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DesignStager App API
  * Description: Secure login and clean JSON endpoints for the DesignStager iOS / Android app. Works next to the main DesignStager plugin.
- * Version:     1.2.8
+ * Version:     1.2.9
  * Author:      DesignStager
  * Requires PHP: 7.4
  *
@@ -534,4 +534,21 @@ add_action( 'wp_footer', function () {
 	$file = __DIR__ . '/assets/ai-charts-simple.js';
 	if ( ! is_readable( $file ) ) return;
 	echo "\n<script id=\"dsapp-charts-simple\">\n" . file_get_contents( $file ) . "\n</script>\n";
+}, 99 );
+
+
+/* ------------------------------------------------------------------
+ * 1.2.9 · Standard designs (same script as the app).
+ * - Design labels "FREE" read "STANDARD" (standard designs normally cost credits too).
+ * - AI Document: "Use My Text" + "Use AI" off + a Standard design = 0 credits. The page lays out the user's own
+ *   text and saves it; the paid AI step is never called, so the credit system is not touched.
+ * Turn off by adding  define( 'DSAPP_DOC_STANDARD', false );  to wp-config.php
+ * ------------------------------------------------------------------ */
+add_action( 'wp_footer', function () {
+	if ( defined( 'DSAPP_DOC_STANDARD' ) && ! DSAPP_DOC_STANDARD ) return;
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+	if ( ! preg_match( '#/ai-(document|presentation|charts)|/ai-studio#', $uri ) ) return;
+	$file = __DIR__ . '/assets/ds-doc-standard.js';
+	if ( ! is_readable( $file ) ) return;
+	echo "\n<script id=\"dsapp-doc-standard\">\n" . file_get_contents( $file ) . "\n</script>\n";
 }, 99 );

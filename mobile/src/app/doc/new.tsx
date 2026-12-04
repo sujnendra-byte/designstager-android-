@@ -1,7 +1,8 @@
 // AI Document — step 2: describe the document, then create it.
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { takePick } from '../../lib/pickStore';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Chip, T } from '../../components/ui';
 import { DOC_TYPES } from '../../lib/docTypes';
@@ -38,6 +39,20 @@ function NewDoc() {
   const [useAi, setUseAi] = useState(!aiLocked);
   const [reading, setReading] = useState(false);
   const [pdf, setPdf] = useState<string | null>(null);
+  // design (template) and colour theme, chosen from the website's own galleries
+  const [design, setDesign] = useState<{ id: string; name: string; pro: boolean }>({ id: '', name: 'Recommended design', pro: false });
+  const [theme, setTheme] = useState<{ id: string; name: string }>({ id: '', name: 'Design colours' });
+  useFocusEffect(
+    useCallback(() => {
+      const p = takePick();
+      if (!p) return;
+      if (p.kind === 'design') setDesign({ id: p.id, name: p.name, pro: p.pro });
+      else setTheme({ id: p.id, name: p.name });
+    }, [])
+  );
+  // Free: your own text, Use AI off and a free design. Nothing goes to the AI, so no credits are used.
+  const noAi = mode === 'preserve' && !(useAi && !aiLocked);
+  const freeDoc = noAi && !design.pro;
   const max = mode === 'ai' ? 3000 : 60000;
   const sample = DOC_SAMPLES[t.id];
 
@@ -115,10 +130,14 @@ function NewDoc() {
     const v = text.trim();
     if (mode === 'ai' && v.length < 3) return setErr('Please describe what your document is about.');
     if (mode === 'preserve' && v.length < 40) return setErr('Paste the text you want laid out (at least a few sentences).');
-    if (short) return setErr(`You need ${cost} credits for this document. You have ${credits}.`);
+    if (short && !freeDoc) return setErr(`You need ${cost} credits for this document. You have ${credits}.`);
     router.replace({
       pathname: '/doc/generate',
-      params: { type: t.id, mode, text: v, dir: dir.trim(), pages: String(pages), lang, tone, useAi: mode === 'preserve' && useAi && !aiLocked ? '1' : mode === 'ai' ? '1' : '0' },
+      params: {
+        type: t.id, mode, text: v, dir: dir.trim(), pages: String(pages), lang, tone,
+        useAi: mode === 'preserve' && useAi && !aiLocked ? '1' : mode === 'ai' ? '1' : '0',
+        tpl: design.id, theme: theme.id, free: freeDoc ? '1' : '0',
+      },
     });
   }
 
@@ -164,6 +183,13 @@ function NewDoc() {
             </T>
           </Card>
         )}
+
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+          <PickRow icon="color-palette-outline" label="Design" value={design.name} pro={design.pro}
+            onPress={() => router.push({ pathname: '/doc/pick', params: { kind: 'design', type: t.id } })} />
+          <PickRow icon="brush-outline" label="Colours" value={theme.name}
+            onPress={() => router.push({ pathname: '/doc/pick', params: { kind: 'theme', type: t.id } })} />
+        </View>
 
         <T w="medium" size={13} color={C.sub} style={{ marginBottom: 6 }}>
           {mode === 'ai' ? 'What is your document about?' : useAi && !aiLocked ? 'Paste your text (we keep your words)' : 'Paste your text (no AI — placed exactly as you type it)'}
@@ -270,7 +296,7 @@ function NewDoc() {
         <Card style={{ padding: 14, marginTop: 20, flexDirection: 'row', alignItems: 'center' }}>
           <Ionicons name="star" size={18} color={C.gold} />
           <T size={13.5} style={{ flex: 1, marginLeft: 8 }}>
-            {cost != null ? `${cost} credits` : 'Checking cost…'}
+            {freeDoc ? 'Free · no AI used' : cost != null ? `${cost} credits` : 'Checking cost…'}
             <T size={12.5} color={C.sub}>{`   ·   you have ${credits}`}</T>
           </T>
         </Card>
@@ -284,6 +310,22 @@ function NewDoc() {
         <Button title="Create document" icon="sparkles" onPress={create} style={{ marginTop: 16 }} />
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function PickRow({ icon, label, value, pro, onPress }: { icon: any; label: string; value: string; pro?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.soft.blue : C.card })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name={icon} size={16} color={C.orange} />
+        <T size={11.5} color={C.sub} style={{ flex: 1 }}>{label}</T>
+        <T w="medium" size={11.5} color={C.orange}>Change</T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+        <T w="bold" size={13.5} numberOfLines={1} style={{ flexShrink: 1 }}>{value}</T>
+        {pro ? <T w="bold" size={9.5} color="#fff" style={{ backgroundColor: C.orange, paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden' }}>PRO</T> : null}
+      </View>
+    </Pressable>
   );
 }
 

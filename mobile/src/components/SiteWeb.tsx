@@ -10,6 +10,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EDITOR_INJECT } from '../lib/editorInject';
 import { AI_CHARTS_SIMPLE } from '../lib/aiChartsSimple';
+import { DOC_STANDARD } from '../lib/docStandard';
 import { T } from './ui';
 import { SITE, webUrl } from '../lib/api';
 import { downloadAndShare, saveBase64AndShare } from '../lib/download';
@@ -203,6 +204,51 @@ const INJECT = `
     setInterval(row, 700);
     window.__dsTplBack = function(){ if (document.documentElement.classList.contains('ds-tpl-open')) { closeAll(); return true; } return false; };
   })();
+  /* ?ds_pick=design|theme&ds_type=report: show only the website's own design (or colour theme) gallery for that
+     document type; tapping one sends it back to the app's document start screen instead of changing this page. */
+  (function(){
+    var m = location.search.match(/[?&]ds_pick=(design|theme)/); if (!m) return;
+    var kind = m[1], tm = location.search.match(/[?&]ds_type=([a-z0-9_]+)/), type = tm ? tm[1] : '';
+    var css = document.createElement('style');
+    css.textContent =
+      'html.ds-pick body > *:not(.dd-gal){visibility:hidden !important}' +
+      'html.ds-pick .dd-gal{position:fixed !important;left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;width:auto !important;height:auto !important;z-index:2147483600 !important;background:#fff !important;padding:0 !important;visibility:visible !important}' +
+      'html.ds-pick .dd-gal *{visibility:visible}' +
+      'html.ds-pick .dd-gbox{width:100% !important;max-width:none !important;height:100% !important;max-height:none !important;margin:0 !important;border-radius:0 !important;display:flex !important;flex-direction:column !important}' +
+      'html.ds-pick .dd-gx{display:none !important}' +
+      'html.ds-pick #dd-ggrid{flex:1 1 auto !important;overflow-y:auto !important;grid-template-columns:1fr 1fr !important;gap:10px !important;padding:10px !important}' +
+      'html.ds-pick #ds-pick-wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px Poppins,system-ui,sans-serif;color:#6b7280;background:#fff;z-index:2147483500;visibility:visible !important}';
+    (document.head || document.documentElement).appendChild(css);
+    var started = false, tries = 0;
+    var iv = setInterval(function(){
+      if (!document.body) return;
+      if (!document.documentElement.classList.contains('ds-pick')) {
+        document.documentElement.classList.add('ds-pick');
+        var w = document.createElement('div'); w.id = 'ds-pick-wait'; w.textContent = kind === 'theme' ? 'Loading colours…' : 'Loading designs…'; document.body.appendChild(w);
+      }
+      if (document.querySelector('.dd-gal #dd-ggrid')) { var ww = document.getElementById('ds-pick-wait'); if (ww) ww.remove(); clearInterval(iv); return; }
+      if (++tries > 120) { clearInterval(iv); return; }
+      if (started) return;
+      var tile = type && document.querySelector('button.dd-tt-i[data-ttype="' + type + '"]');
+      var links = document.querySelectorAll('button.lnk');
+      if (!links.length) return;
+      started = true;
+      if (tile && !tile.classList.contains('on')) tile.click();
+      setTimeout(function(){
+        var re = kind === 'theme' ? /Theme/i : /View All/i, l = null;
+        [].forEach.call(document.querySelectorAll('button.lnk'), function(b){ if (!l && re.test(b.textContent)) l = b; });
+        if (l) l.click(); else started = false;
+      }, 700);
+    }, 300);
+    document.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest(kind === 'theme' ? '.dd-gal [data-theme]' : '.dd-gal [data-tpl]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      var id = b.getAttribute(kind === 'theme' ? 'data-theme' : 'data-tpl') || '';
+      var nm = (b.querySelector('b') || b).textContent.replace(/\s+/g, ' ').trim().replace(/PRO$/, '').trim().slice(0, 40);
+      post({ t:'pick', kind: kind, id: id, name: nm || (kind === 'theme' ? 'Design colours' : id), pro: /\bPRO\b/.test(b.textContent) });
+    }, true);
+  })();
   /* An idea typed on the app's Home screen (?ds_prompt=…) goes into the tool's main text box */
   (function(){
     var m = location.search.match(/[?&]ds_prompt=([^&]*)/); if (!m) return;
@@ -339,12 +385,14 @@ type Props = {
   onEditor?: (on: boolean) => void;
   /** the page asked to leave (editor back arrow) */
   onLeave?: () => void;
+  /** a design or colour theme was chosen on the website's gallery (?ds_pick=…) */
+  onPick?: (p: { id: string; name: string; pro: boolean }) => void;
   onLandscape?: (on: boolean) => void;
   /** only the visible page reacts to the phone's Back button */
   active?: boolean;
 };
 
-export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active = true }: Props) {
+export default function SiteWeb({ path, onEditor, onLeave, onLandscape, onPick, active = true }: Props) {
   const ref = useRef<any>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [canBack, setCanBack] = useState(false);
@@ -369,6 +417,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
     '(function(){ function go(){\n' +
     INJECT.replace('__MODE__', C.mode) + '\n' + EDITOR_INJECT.replace('__MODE__', C.mode) + '\n' +
     (/ai-charts/.test(path) ? AI_CHARTS_SIMPLE : '') +
+    DOC_STANDARD + '\n' +
     '\n} if (document.documentElement) go(); else { var t = setInterval(function(){ if (document.documentElement) { clearInterval(t); go(); } }, 5); } })(); true;';
   const insets = useSafeAreaInsets();
 
@@ -429,6 +478,7 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, active =
       else if (m.t === 'toast') flash(m.msg);
       else if (m.t === 'diag') console.log('[ds-web]', m.msg);
       else if (m.t === 'docpreview') setDocPv(!!m.on);
+      else if (m.t === 'pick') onPick?.({ id: String(m.id || ''), name: String(m.name || ''), pro: !!m.pro });
       else if (m.t === 'file') await saveBase64AndShare(m.data, m.name, m.mime);
       else if (m.t === 'url') {
         flash(`Downloading ${m.name}…`);

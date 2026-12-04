@@ -38,6 +38,7 @@ function Gate() {
       <Stack.Screen name="viewer" options={{ title: '', presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="doc/index" options={{ title: 'AI Document' }} />
       <Stack.Screen name="doc/new" options={{ title: '' }} />
+      <Stack.Screen name="doc/pick" options={{ title: 'Choose a design' }} />
       <Stack.Screen name="doc/generate" options={{ title: 'Creating your document', headerBackVisible: false, gestureEnabled: false }} />
     </Stack>
   );
