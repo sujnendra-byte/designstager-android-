@@ -53,6 +53,7 @@ h2 { font-size: 17px; margin: 24px 2px 12px; }
 .c3 { background: #e5f6ee; color: #1b9e63; } .c4 { background: #f1e9fd; color: #8a4ee6; }
 .c5 { background: #fde8f0; color: #d9407a; } .c6 { background: #fff3dc; color: #c98600; }
 .c7 { background: #e8eaf3; color: #141a30; } .c8 { background: #fdeae4; color: #e7552f; }
+.c9 { background: #e0f4fa; color: #0f8fb3; }
 
 .row-head { display: flex; align-items: baseline; justify-content: space-between; }
 .row-head a { color: var(--orange); font-weight: 500; font-size: 13px; }
@@ -95,6 +96,7 @@ h2 { font-size: 17px; margin: 24px 2px 12px; }
 .t4 { background: linear-gradient(135deg, #e9dcff, #b893f2); }
 .t5 { background: linear-gradient(135deg, #ffd6e6, #ee8db3); }
 .t6 { background: linear-gradient(135deg, #fff0c9, #f5cb6b); }
+.t7 { background: linear-gradient(135deg, #d4f1fa, #7cc8e0); }
 
 /* header credits chip */
 .hdr-right { display: flex; align-items: center; gap: 10px; }

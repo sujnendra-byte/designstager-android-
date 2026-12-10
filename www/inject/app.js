@@ -23,7 +23,7 @@
   doc.classList.remove('ds-dark', 'mode-dark');
 
   var TITLES = [
-    [/^\/ai-presentation/, 'AI Presentation'], [/^\/ai-document/, 'AI Document'], [/^\/ai-charts/, 'AI Charts'],
+    [/^\/ai-presentation\/ai-cloud-architecture/, 'AI Cloud Architecture'], [/^\/ai-presentation/, 'AI Presentation'], [/^\/ai-document/, 'AI Document'], [/^\/ai-charts/, 'AI Charts'],
     [/^\/ai-studio\/ai-audio/, 'AI Audio & Voice'], [/^\/ai-studio/, 'AI Images'], [/^\/ai-video/, 'AI Video'],
     [/^\/marketplace/, 'Marketplace'], [/^\/my-creations|^\/my-generated/, 'My Creations'], [/^\/my-account/, 'My Account'],
     [/^\/login/, 'Log in'], [/^\/register|^\/sign-?up/, 'Sign up'], [/^\/pricing/, 'Pricing'], [/^\/customize/, 'Custom design'],
