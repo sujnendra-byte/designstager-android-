@@ -276,6 +276,20 @@ const INJECT = `
       else if (++tries > 60) clearInterval(t);
     }, 250);
   })();
+  /* AI Cloud Architecture on a phone: the Prompt panel hides behind a small icon. Label the icon "Prompt"
+     and open the panel once when the page first shows, so people see where to describe their diagram. */
+  css += 'html body #dsArch .ds-mobtog{width:auto !important;padding:0 10px !important;gap:4px;display:inline-flex !important;align-items:center}' +
+    'html body #dsArch .ds-mobtog::after{content:"Prompt";font:600 12px Poppins,system-ui,sans-serif}';
+  (function(){
+    if (!/ai-cloud-architecture/.test(location.pathname)) return;
+    var tries = 0, t = setInterval(function(){
+      var b = document.querySelector('#dsArch .ds-mobtog'), ta = document.getElementById('dsArchPrompt');
+      if (b && ta && b.offsetParent) {
+        clearInterval(t);
+        if (!ta.offsetParent || ta.getBoundingClientRect().width < 20) b.click();
+      } else if (++tries > 120) clearInterval(t);
+    }, 500);
+  })();
   function addCss(){ if (document.getElementById('ds-app-web')) return; var s=document.createElement('style'); s.id='ds-app-web'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
   addCss(); document.addEventListener('DOMContentLoaded', addCss);
   // Hostinger's site assistant ("Agent" / Kodee) is for the site owner, never for app users.
