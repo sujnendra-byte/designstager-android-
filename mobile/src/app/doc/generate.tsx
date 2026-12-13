@@ -219,10 +219,12 @@ function Generate() {
 
   async function showFull(e: any) {
     const d = e?.data || {};
-    const lim = Number(d.limit || d.max || 0);
+    const lim = Number(d.total || d.limit || d.max || 0);
+    const used = Number(d.used || 0);
+    // the limit covers every saved item (images, presentations, audio, videos and documents), not only documents
     setFullMsg(
-      (lim ? `Your plan keeps up to ${lim} saved documents and that space is full.` : 'Your saved documents space is full.') +
-        ' Delete one below and your new document will carry on automatically.'
+      (lim ? `Your saved items are full (${used || lim} of ${lim} used: images, presentations, audio, videos and documents together).` : 'Your saved items are full.') +
+        ' Delete a document below and this one will carry on automatically, or free up space in My Creations.'
     );
     setFull([]);
     setFullErr('');
@@ -238,7 +240,7 @@ function Generate() {
       }
       setFull(all);
       if (!all.length)
-        setFullErr('No saved documents were found to delete, so this one can\'t be saved on your current plan. Please contact us if you think this is wrong.');
+        setFullErr('You have no saved documents to delete here. Your space is used by other items: open My Creations, delete something there, then create this document again.');
     } catch (x: any) {
       setFull([]);
       setFullErr(x?.message || 'Your saved documents could not be loaded. Please try again.');
@@ -341,7 +343,7 @@ function Generate() {
         <Card style={{ padding: 14, marginTop: 18, borderWidth: 1, borderColor: C.orange }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="folder-open-outline" size={20} color={C.orange} />
-            <T w="bold" size={15}>Saved documents are full</T>
+            <T w="bold" size={15}>Saved items are full</T>
           </View>
           <T size={13} color={C.sub} style={{ marginTop: 6, marginBottom: 8 }}>
             {fullMsg}
@@ -349,9 +351,12 @@ function Generate() {
           {fullLoading ? (
             <ActivityIndicator color={C.orange} style={{ marginVertical: 14 }} />
           ) : !full.length ? (
-            <T size={13} color="#dc2626" style={{ marginVertical: 8 }}>
-              {fullErr}
-            </T>
+            <>
+              <T size={13} color="#dc2626" style={{ marginVertical: 8 }}>
+                {fullErr}
+              </T>
+              <Button title="Open My Creations" onPress={() => router.replace('/creations')} style={{ marginTop: 4 }} />
+            </>
           ) : (
             full.map((d) => (
               <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line }}>

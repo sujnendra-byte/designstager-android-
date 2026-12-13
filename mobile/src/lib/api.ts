@@ -75,7 +75,8 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     }
   }
   if (!res.ok || (data && data.ok === false) || (data && data.success === false)) {
-    let msg = (data && (data.error || data.message)) || `Something went wrong (${res.status}).`;
+    // the website sends a short code in `error` and the readable sentence in `message`: show the sentence
+    let msg = (data && (data.message || data.error)) || `Something went wrong (${res.status}).`;
     // short codes from the website, shown as a clear sentence instead of the raw code
     if (data && (data.code === 'ai_paid' || msg === 'ai_paid')) msg = AI_PAID_MSG;
     throw new ApiError(String(msg), res.status, data);
