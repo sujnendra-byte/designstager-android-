@@ -1,5 +1,5 @@
 // AI Document — step 2: describe the document, then create it.
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { takePick } from '../../lib/pickStore';
@@ -55,6 +55,14 @@ function NewDoc() {
   const freeDoc = noAi && !design.pro;
   // free plans can't use "Write with AI" (the website answers ai_paid), so say so before anything starts
   const aiBlocked = aiLocked && mode === 'ai';
+  // free plans start on "Use my text" (Write with AI is locked for them); once, so they can still tap the locked card
+  const freeStart = useRef(false);
+  useEffect(() => {
+    if (aiLocked && !freeStart.current) {
+      freeStart.current = true;
+      setMode('preserve');
+    }
+  }, [aiLocked]);
   const max = mode === 'ai' ? 3000 : 60000;
   const sample = DOC_SAMPLES[t.id];
 

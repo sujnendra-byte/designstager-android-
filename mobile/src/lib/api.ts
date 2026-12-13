@@ -203,6 +203,10 @@ export type MktImage = { id: number; title?: string; thumb?: string; full: strin
 export const searchDocPhotos = (q: string) =>
   api<{ items: MktImage[] }>('ds/v1/mkt-slide-images', { query: { s: q, cat: 'images', per_page: 8, page: 1 } });
 export const deleteDoc = (id: number) => api<any>('ds/v1/delete-doc', { body: { doc_id: id } });
+// AI Charts count toward the same saved-items limit, so My Creations lists them too
+export type SavedChart = { id: number; title: string; family?: string; thumb?: string; updated?: number };
+export const getMyCharts = () => api<{ charts: SavedChart[] }>('ds/v1/aichart-list');
+export const deleteChart = (id: number) => api<any>('ds/v1/aichart-delete', { body: { id } });
 export const deletePpt = (id: number | string) => api<any>('ds/v1/delete-ppt', { body: { ppt_id: id } });
 export type SavedDoc = { id: number; title: string; updated: number; type?: string; pages?: number };
 export const getMyDocs = (offset = 0) =>

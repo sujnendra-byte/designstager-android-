@@ -2,6 +2,7 @@
 // The report goes to the website (ds-app/v1/report), is kept in WP admin and e-mailed to the site owner.
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from './ui';
 import { api } from '../lib/api';
@@ -42,11 +43,14 @@ export default function ReportSheet({ open, onClose, what, link }: { open: boole
     }
   }
 
+  // keep the sheet's buttons above the phone's navigation bar (Android draws apps edge to edge)
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}>
         <Pressable style={{ flex: 1 }} onPress={close} />
-        <View style={{ backgroundColor: C.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '85%' }}>
+        <View style={{ backgroundColor: C.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '85%', paddingBottom: insets.bottom + 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
             <Ionicons name="flag-outline" size={20} color={C.orange} />
             <T w="bold" size={16} style={{ flex: 1, marginLeft: 8 }}>Report AI content</T>

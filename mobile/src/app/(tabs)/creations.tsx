@@ -6,16 +6,17 @@ import { Ionicons } from '@expo/vector-icons';
 import Header from '../../components/Header';
 import { DeckCard, timeAgo } from '../../components/Cards';
 import { Card, Chip, Empty, Loading, T } from '../../components/ui';
-import { AiImage, deleteDoc, deletePpt, Draft, getMyAudio, getMyDocs, getMyImages, getMyPpts, getMyVideos, MediaItem, SavedDoc } from '../../lib/api';
+import { AiImage, deleteChart, deleteDoc, deletePpt, Draft, getMyAudio, getMyCharts, getMyDocs, getMyImages, getMyPpts, getMyVideos, MediaItem, SavedChart, SavedDoc } from '../../lib/api';
 import { openWeb } from '../../components/Cards';
 import { DOC_TYPES } from '../../lib/docTypes';
 import { downloadAndShare } from '../../lib/download';
 import { C } from '../../lib/theme';
 
-type Kind = 'ppt' | 'doc' | 'img' | 'audio' | 'video';
+type Kind = 'ppt' | 'doc' | 'chart' | 'img' | 'audio' | 'video';
 const KINDS: { k: Kind; label: string }[] = [
   { k: 'ppt', label: 'Presentations' },
   { k: 'doc', label: 'Documents' },
+  { k: 'chart', label: 'Charts' },
   { k: 'img', label: 'Images' },
   { k: 'audio', label: 'Audio' },
   { k: 'video', label: 'Videos' },
@@ -46,6 +47,9 @@ export default function Creations() {
         } else if (kind === 'doc') {
           const r = await getMyDocs(offset);
           items = r.docs; nx = r.next_offset; tot = r.total;
+        } else if (kind === 'chart') {
+          const r = await getMyCharts();
+          items = r.charts || []; nx = 0; tot = items.length;
         } else if (kind === 'img') {
           const r = await getMyImages(offset);
           items = r.images; nx = r.next_offset; tot = r.total;
@@ -75,7 +79,7 @@ export default function Creations() {
   }, [load]);
 
   // delete a saved presentation or document (asks first; the website removes it for good)
-  function askDelete(item: any, what: 'presentation' | 'document') {
+  function askDelete(item: any, what: 'presentation' | 'document' | 'chart') {
     Alert.alert(`Delete ${what}?`, `"${item.title || 'Untitled'}" will be deleted permanently. This cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -84,6 +88,7 @@ export default function Creations() {
         onPress: async () => {
           try {
             if (what === 'presentation') await deletePpt(item.id);
+            else if (what === 'chart') await deleteChart(item.id);
             else await deleteDoc(item.id);
             setRows((prev) => prev.filter((r) => r.id !== item.id));
             setTotal((n) => Math.max(0, n - 1));
@@ -120,6 +125,34 @@ export default function Creations() {
           <Pressable
             hitSlop={10}
             onPress={() => askDelete(d, 'document')}
+            style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="trash-outline" size={19} color="#dc2626" />
+          </Pressable>
+        </Card>
+      );
+    }
+    if (kind === 'chart') {
+      const c = item as SavedChart;
+      return (
+        <Card style={{ padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }} onPress={() => openWeb('/ai-charts/', c.title || 'AI Charts')}>
+          <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: C.soft.green, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {c.thumb ? (
+              <Image source={{ uri: c.thumb }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+            ) : (
+              <Ionicons name="bar-chart-outline" size={20} color="#16a34a" />
+            )}
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <T w="medium" size={14} numberOfLines={1}>
+              {c.title || 'Chart'}
+            </T>
+            <T size={12} color={C.sub}>
+              {['AI Chart', c.updated ? timeAgo(c.updated) : ''].filter(Boolean).join(' · ')}
+            </T>
+          </View>
+          <Pressable
+            hitSlop={10}
+            onPress={() => askDelete(c, 'chart')}
             style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="trash-outline" size={19} color="#dc2626" />
           </Pressable>

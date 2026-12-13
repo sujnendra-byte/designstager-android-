@@ -29,6 +29,8 @@ const INJECT = `
     'html body .elementor-location-footer, html body footer.site-footer, html body #colophon,' +
     /* the website's own tool buttons and the credits / + Buy row: the app has its own */
     'html body .dst-bar, html body .dst-bar + div, html body .dstv-bar, html body .dstv-bar + div,' +
+    /* AI Cloud Architecture page: its tool tabs and "Generate full deck / individual slides …" mode row */
+    'html body .dsas,' +
     /* "AI Studio / Video Generator ★ 577 cr" line: the app shows the credits itself */
     'html body .dsAI-bc, html body .dsAIV-bc, html body .ds-mkt-type-toggle,' +
     /* site header on phones (Astra mobile header), stronger than the pages' own header styles */
