@@ -6,7 +6,7 @@ import { takePick } from '../../lib/pickStore';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Chip, T } from '../../components/ui';
 import { DOC_TYPES } from '../../lib/docTypes';
-import { docCost } from '../../lib/api';
+import { AI_PAID_MSG, docCost } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { C, F, R } from '../../lib/theme';
 import { DOC_SAMPLES } from '../../lib/docSamples';
@@ -53,6 +53,8 @@ function NewDoc() {
   // Free: your own text, Use AI off and a free design. Nothing goes to the AI, so no credits are used.
   const noAi = mode === 'preserve' && !(useAi && !aiLocked);
   const freeDoc = noAi && !design.pro;
+  // free plans can't use "Write with AI" (the website answers ai_paid), so say so before anything starts
+  const aiBlocked = aiLocked && mode === 'ai';
   const max = mode === 'ai' ? 3000 : 60000;
   const sample = DOC_SAMPLES[t.id];
 
@@ -130,6 +132,7 @@ function NewDoc() {
     const v = text.trim();
     if (mode === 'ai' && v.length < 3) return setErr('Please describe what your document is about.');
     if (mode === 'preserve' && v.length < 40) return setErr('Paste the text you want laid out (at least a few sentences).');
+    if (aiBlocked) return setErr(AI_PAID_MSG);
     if (short && !freeDoc) return setErr(`You need ${cost} credits for this document. You have ${credits}.`);
     router.replace({
       pathname: '/doc/generate',
@@ -160,11 +163,14 @@ function NewDoc() {
                   key={k}
                   onPress={() => {
                     setMode(k);
-                    setErr('');
+                    setErr(k === 'ai' && aiLocked ? AI_PAID_MSG : '');
                   }}
                   style={{ flex: 1, padding: 12, borderRadius: R.md, borderWidth: 1.5, borderColor: on ? C.orange : C.line, backgroundColor: on ? C.soft.orange : C.card }}
                 >
-                  <Ionicons name={icon} size={20} color={on ? C.orange : C.sub} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Ionicons name={icon} size={20} color={on ? C.orange : C.sub} />
+                    {k === 'ai' && aiLocked ? <Ionicons name="lock-closed" size={14} color={C.sub} /> : null}
+                  </View>
                   <T w="medium" size={14} style={{ marginTop: 6 }}>
                     {title}
                   </T>
@@ -296,7 +302,7 @@ function NewDoc() {
         <Card style={{ padding: 14, marginTop: 20, flexDirection: 'row', alignItems: 'center' }}>
           <Ionicons name="star" size={18} color={C.gold} />
           <T size={13.5} style={{ flex: 1, marginLeft: 8 }}>
-            {freeDoc ? 'Free · no AI used' : cost != null ? `${cost} credits` : 'Checking cost…'}
+            {aiBlocked ? 'Paid plans only' : freeDoc ? 'Free · no AI used' : cost != null ? `${cost} credits` : 'Checking cost…'}
             <T size={12.5} color={C.sub}>{`   ·   you have ${credits}`}</T>
           </T>
         </Card>

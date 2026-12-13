@@ -21,6 +21,9 @@ export function setSignedOutHandler(fn: () => void) {
   onSignedOut = fn;
 }
 
+export const AI_PAID_MSG =
+  'Writing with AI is part of the paid plans. You can still make this document for free: choose "Use my text", paste your text and pick a Standard design.';
+
 export class ApiError extends Error {
   status: number;
   data: any;
@@ -72,7 +75,9 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     }
   }
   if (!res.ok || (data && data.ok === false) || (data && data.success === false)) {
-    const msg = (data && (data.error || data.message)) || `Something went wrong (${res.status}).`;
+    let msg = (data && (data.error || data.message)) || `Something went wrong (${res.status}).`;
+    // short codes from the website, shown as a clear sentence instead of the raw code
+    if (data && (data.code === 'ai_paid' || msg === 'ai_paid')) msg = AI_PAID_MSG;
     throw new ApiError(String(msg), res.status, data);
   }
   return data as T;
