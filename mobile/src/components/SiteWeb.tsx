@@ -457,6 +457,8 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, onPick, 
     return () => sub.remove();
   }, [canBack, editor, docEdit, active, land, docPv]);
 
+  const [prog, setProg] = useState(0);
+
   function flash(m: string) {
     setNote(m);
     setTimeout(() => setNote(''), 2600);
@@ -520,11 +522,8 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, onPick, 
         allowsBackForwardNavigationGestures
         setSupportMultipleWindows={false}
         startInLoadingState
-        renderLoading={() => (
-          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card }}>
-            <ActivityIndicator color={C.orange} />
-          </View>
-        )}
+        onLoadProgress={(e: any) => setProg(e?.nativeEvent?.progress || 0)}
+        renderLoading={() => <PageLoading progress={prog} />}
         onNavigationStateChange={(s: any) => setCanBack(s.canGoBack)}
         onShouldStartLoadWithRequest={(r: any) => {
           // No buying inside the app: pricing and checkout pages don't open here.
@@ -546,6 +545,33 @@ export default function SiteWeb({ path, onEditor, onLeave, onLandscape, onPick, 
             {note}
           </T>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Loading screen for a website page: a progress bar and, if it takes a while, a line that says why,
+ *  so the app never looks stuck on an empty screen. */
+function PageLoading({ progress }: { progress: number }) {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSecs((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const pct = Math.max(0.06, Math.min(1, progress || 0));
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, padding: 32 }}>
+      <ActivityIndicator color={C.orange} size="large" />
+      <T w="medium" size={15} style={{ marginTop: 16, textAlign: 'center' }}>
+        {secs < 4 ? 'Opening…' : 'Loading the designer…'}
+      </T>
+      <View style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 14, overflow: 'hidden' }}>
+        <View style={{ width: `${Math.round(pct * 100)}%`, height: 6, borderRadius: 3, backgroundColor: C.orange }} />
+      </View>
+      {secs >= 6 ? (
+        <T size={12.5} color={C.sub} style={{ marginTop: 12, textAlign: 'center' }}>
+          The first time takes a little longer while templates and designs are prepared.
+        </T>
       ) : null}
     </View>
   );
