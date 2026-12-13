@@ -20,6 +20,7 @@ export const TOOLS: Tool[] = [
   { id: 'ppt', title: 'AI Presentation', sub: 'Full decks from a topic', icon: 'easel-outline', tint: '#e7552f', soft: 'orange', path: '/ai-presentation/?ds_mode=deck' },
   { id: 'slides', title: 'Individual Slides', sub: '1,000+ infographic layouts', icon: 'grid-outline', tint: '#e7552f', soft: 'orange', path: '/ai-presentation/?ds_mode=slide' },
   { id: 'charts', title: 'AI Charts', sub: 'Charts from your numbers', icon: 'bar-chart-outline', tint: '#16a34a', soft: 'green', path: '/ai-charts/' },
+  { id: 'cloud', title: 'AI Cloud Architecture', sub: 'AWS, Azure & GCP diagrams', icon: 'cloud-outline', tint: '#0f8fb3', soft: 'blue', path: '/ai-presentation/ai-cloud-architecture/' },
   { id: 'anim', title: 'Slide Animation', sub: 'Animate a finished PPT', icon: 'play-circle-outline', tint: '#0891b2', soft: 'blue', path: '/ai-presentation/?ds_mode=anim' },
   { id: 'doc', title: 'AI Document', sub: 'Word reports & docs', icon: 'document-text-outline', tint: '#2f6fe7', soft: 'blue', path: '/ai-document/', route: '/doc' },
   { id: 'images', title: 'AI Images', sub: 'Generate any picture', icon: 'image-outline', tint: '#8b5cf6', soft: 'purple', path: '/ai-studio/' },
