@@ -30,6 +30,8 @@ function Generate() {
   // the website keeps a limited number of saved documents; when it is full, delete one here and carry on
   const [full, setFull] = useState<SavedDoc[] | null>(null);
   const [fullMsg, setFullMsg] = useState('');
+  const [fullLoading, setFullLoading] = useState(false);
+  const [fullErr, setFullErr] = useState('');
   const [deleting, setDeleting] = useState(0);
   const pending = useRef<any>(null); // a finished document still waiting to be saved
   const started = useRef(false);
@@ -223,6 +225,8 @@ function Generate() {
         ' Delete one below and your new document will carry on automatically.'
     );
     setFull([]);
+    setFullErr('');
+    setFullLoading(true);
     try {
       let all: SavedDoc[] = [];
       let off = 0;
@@ -233,8 +237,13 @@ function Generate() {
         off = r.next_offset;
       }
       setFull(all);
-    } catch {
+      if (!all.length)
+        setFullErr('No saved documents were found to delete, so this one can\'t be saved on your current plan. Please contact us if you think this is wrong.');
+    } catch (x: any) {
       setFull([]);
+      setFullErr(x?.message || 'Your saved documents could not be loaded. Please try again.');
+    } finally {
+      setFullLoading(false);
     }
   }
 
@@ -337,8 +346,12 @@ function Generate() {
           <T size={13} color={C.sub} style={{ marginTop: 6, marginBottom: 8 }}>
             {fullMsg}
           </T>
-          {!full.length ? (
+          {fullLoading ? (
             <ActivityIndicator color={C.orange} style={{ marginVertical: 14 }} />
+          ) : !full.length ? (
+            <T size={13} color="#dc2626" style={{ marginVertical: 8 }}>
+              {fullErr}
+            </T>
           ) : (
             full.map((d) => (
               <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line }}>
